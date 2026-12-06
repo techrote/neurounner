@@ -32,3 +32,12 @@ Give an independent reviewer **only** the blank review packet, not the identity 
 - **Repetition:** 0 none, 1 minor purposeful echo, 2 some recycling, 3 disruptive repeated phrases/actions, 4 looping dominates. A repeated motif alone is not proof of a loop.
 
 Freeze all ratings before unblinding. Publish separate target/BASE/C ratings, stratify ancestral vs expansion, and pair BASE/C within task; aggregate by member first. Faithful reproduction of poor targets supports the curriculum hypothesis; poor reproductions of good seen targets motivate fitting/decoding investigation; good seen performance alongside weak prior holdout performance supports a narrow-transfer hypothesis. None of these constitutes a causal diagnosis, a model-size/hyperparameter comparison, or usable-population admission. Exact string matches and trigram repeats are descriptive, not replacements for independent semantic judgment.
+
+After collecting complete ratings in a copy of the packet, the offline readback verifies that the candidate bytes and IDs were not edited, then reports exact-rational, equal-member means and within-task C-minus-BASE differences by stratum:
+
+```sh
+python scripts/village_001c_seen_scores.py --packet review-packet.json \
+  --ratings independently-rated-packet.json --key review-key.json --out scores.json
+```
+
+A single reviewer, whether human or model-assisted, is exploratory. Record reviewer role and any blindness limits; do not conflate this packet with the separate #121/#176 relevance review requirements.
