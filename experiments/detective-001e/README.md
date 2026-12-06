@@ -20,10 +20,12 @@ Interactive case commands:
     ask V-G09-C Do you remember the rail scan?
     inspect dock-clock-ledger
     inspect transfer-card
-    status
-    present V-G09-C dock-clock-ledger
+    notebook
+    conclude fast diverted
 
-These two inspected public documents recover both mandatory case leads even if every witness lies or refuses to speak. Camera-cache is private and cannot be freely inspected.
+These two inspected public documents recover both mandatory case leads even if every witness lies or refuses to speak. Before an inspection, the notebook doesn't print the record. A theory submitted before collecting both records is refused; an incorrect theory afterwards can be revised without changing state, so the player is not soft-locked. The correct theory ends the playable case. Camera-cache is private and cannot be freely inspected. The fixture's witness responses are prewritten leads, not authoritative proof; do not read this route as live NPC qualification.
+
+Fresh checkouts on Windows use the scoped LF attributes for the three exact-byte inputs verified by the 003C bridge. If running from an older CRLF checkout, use a fresh checkout of this branch; do not bypass drift checks or change the pinned hashes.
 
 ### Typed fictional scripter
 
@@ -44,13 +46,13 @@ This applies only if the exact source-bound, current-session fictional transacti
 - Only publicly inspected game-owned evidence satisfies a mandatory lead. Dialogue never qualifies leads; no claims are auto-annotated from fixture/model speech.
 - 003A projects witness-specific admitted memory, shown evidence and redacted same-witness history without leaking private authority tokens.
 - Scripter proposals are type checked and executed only in 003C's fictional case graph. Execution and evidence presentation are two distinct API calls.
-- This is a **single-process offline fixture**, not a durable multi-process session store, graphical game bridge, full progression graph, model inference provider, production personality admission or general fictional hacking competence qualification. Only its own two public case routes are established as playable.
+- This is a **single-process offline fixture**, not a durable multi-process session store, graphical game bridge, full progression graph, model inference provider, production personality admission or general fictional hacking competence qualification. Only its own two public case routes are established as playable; witness routes can suggest leads without awarding them.
 
 ## Verification
 
     python3 -m unittest tests.test_detective_001_contract tests.test_detective_003a_session tests.test_detective_003c_scripter_bridge tests.test_detective_001e_playable -v
 
-Path-scoped GitHub Actions runs this source regression + no-model command-line smoke. No paid APIs, optimizer steps, sealed final access or foreign repo integration.
+Path-scoped GitHub Actions runs this source regression and no-model command-line smoke on Ubuntu and Windows. The CLI regression plays from initial briefing through inspection, an unsupported theory, and a correct ending in a separate subprocess with no dialogue. Both public-record orders are tested. No paid APIs, optimizer steps, sealed final access or foreign repo integration.
 
 Keep #176 separate: its 144 real SFT generations have original evidence, but human 0–4 ratings and witnessed freeze must precede unblinding/shortlisting. Keep #148 separate: its Stage-A independent source acceptance and explicit optimizer permission are not inferred from this offline integration.
 

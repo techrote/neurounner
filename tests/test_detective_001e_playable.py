@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
+import sys
 import unittest
 
 from scripts import detective_001e_playable as play
@@ -23,6 +25,53 @@ GOOD_SCRIPT = json.dumps({
 }, sort_keys=True)
 WRONG_SCRIPT = GOOD_SCRIPT.replace("OXIDATION", "INCORRECT")
 HOST_SCRIPT = '{"schema":"detective-script-v1","steps":[{"op":"shell","cmd":"ls"}]}'
+
+
+class PlayerJourneyTests(unittest.TestCase):
+    def test_unexamined_records_and_case_truth_stay_off_notebook(self):
+        game = play.start()
+        notebook = play.notebook(game)
+        self.assertEqual(notebook["records"], {})
+        self.assertEqual(set(notebook["questions"]), {"clock", "transfer"})
+        with self.assertRaises(play.PlayError):
+            play.conclude(game, "fast", "diverted")
+        game, _ = play.inspect(game, "transfer-card")
+        self.assertEqual(set(play.notebook(game)["records"]), {"transfer-card"})
+
+    def test_both_orderings_and_failed_guess_do_not_softlock(self):
+        orders = (
+            ("dock-clock-ledger", "transfer-card"),
+            ("transfer-card", "dock-clock-ledger"),
+        )
+        for order in orders:
+            with self.subTest(order=order):
+                game = play.start()
+                for asset in order:
+                    game, _ = play.inspect(game, asset)
+                before = copy.deepcopy(game)
+                self.assertFalse(play.conclude(game, "slow", "diverted"))
+                with self.assertRaises(play.PlayError):
+                    play.conclude(game, "unrecognized", "diverted")
+                self.assertTrue(play.conclude(game, "fast", "diverted"))
+                self.assertEqual(game, before)
+                self.assertEqual(play.status(game)["session"]["turn_count"], 0)
+
+    def test_real_cli_can_finish_without_dialogue(self):
+        completed = subprocess.run(
+            [sys.executable, "-B", str(play.ROOT / "scripts/detective_001e_playable.py")],
+            input=("\n".join((
+                "notebook", "conclude fast diverted", "inspect transfer-card",
+                "inspect dock-clock-ledger", "conclude slow diverted",
+                "conclude fast diverted",
+            )) + "\n"), text=True, capture_output=True, timeout=15, check=True,
+            cwd=play.ROOT,
+        )
+        out = completed.stdout
+        self.assertNotIn("UNTRUSTED SCRIPTED TESTIMONY:", out)
+        self.assertIn("REFUSED: Inspect both independent public records", out)
+        self.assertIn("THEORY NOT SUPPORTED", out)
+        self.assertIn("CASE RESOLVED", out)
+        self.assertLess(out.index("THEORY NOT SUPPORTED"), out.index("CASE RESOLVED"))
 
 
 class OfflinePlayableCaseTests(unittest.TestCase):

@@ -238,6 +238,38 @@ def smoke() -> dict:
     return result
 
 
+# These are player-facing choice labels, not new case facts. The mapping is
+# fixture-specific and anchored by 003C's exact case-blob check.
+QUESTIONS = {
+    "clock": ("F-CLOCK", "fast", ("fast", "slow", "correct")),
+    "transfer": ("F-SWAP", "diverted", ("diverted", "delivered", "missing")),
+}
+
+
+def notebook(state: dict) -> dict:
+    """Return only public records examined by the player and visible choices."""
+    inspected = replay(state)["public_assets"]
+    return {
+        "records": {asset["id"]: asset["excerpt"] for asset in authority()["assets"]
+                    if asset["id"] in inspected},
+        "questions": {key: list(item[2]) for key, item in QUESTIONS.items()},
+    }
+
+
+def conclude(state: dict, clock: str, transfer: str) -> bool:
+    """Check a player theory only after both authority records were inspected."""
+    result = status(state)
+    if not result["solvable_without_dialogue"]:
+        raise PlayError("Inspect both independent public records before filing a theory.")
+    mandatory = {lead["fact_id"] for lead in authority()["leads"] if lead["mandatory"]}
+    if mandatory != {item[0] for item in QUESTIONS.values()}:
+        raise PlayError("Player choices do not match the pinned fixture's lead set.")
+    submitted = {"clock": clock.lower(), "transfer": transfer.lower()}
+    if any(submitted[key] not in item[2] for key, item in QUESTIONS.items()):
+        raise PlayError("Unknown choice. Type notebook for the available choices.")
+    return all(submitted[key] == item[1] for key, item in QUESTIONS.items())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Offline Bay Seventeen playable case; no AI model")
     ap.add_argument("--smoke", action="store_true")
@@ -246,9 +278,11 @@ def main() -> None:
         print(json.dumps(smoke(), indent=2, sort_keys=True))
         return
     game, pending = start(), None
-    print("BAY SEVENTEEN / NO MODEL. Commands: help, status, inspect <asset>,")
+    print("BAY SEVENTEEN / SCRIPTED WITNESSES. A blackout scrambled the dock handoff.")
+    print("Recover both public records and file a theory. Testimony is not evidence.")
+    print("Commands: help, status, notebook, inspect <asset>,")
     print("ask <actor> <question>, present <actor> <asset>,")
-    print("script <credential|-> <JSON>, apply <actor> <asset>, quit")
+    print("conclude <clock> <transfer>, script <credential|-> <JSON>, apply <actor> <asset>, quit")
     while True:
         try:
             line = input("bay17> ").strip()
@@ -267,6 +301,13 @@ def main() -> None:
                 print("Use only fictional detective-script-v1 operations. No host code execution.")
             elif command == "status" and len(fields) == 1:
                 print(json.dumps(status(game), indent=2, sort_keys=True))
+            elif command == "notebook" and len(fields) == 1:
+                print(json.dumps(notebook(game), indent=2, sort_keys=True))
+            elif command == "conclude" and len(fields) == 3:
+                if conclude(game, fields[1], fields[2]):
+                    print("CASE RESOLVED: both parts of your theory match the public records.")
+                    return
+                print("THEORY NOT SUPPORTED: review the records and try again.")
             elif command == "inspect" and len(fields) == 2:
                 game, excerpt = inspect(game, fields[1])
                 print("AUTHORITATIVE PUBLIC RECORD:", excerpt)
