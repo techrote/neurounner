@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import village_001c_seen as seen
+import village_001c_seen_scores as scores
 
 
 class Village001CSeenTests(unittest.TestCase):
@@ -65,6 +66,28 @@ class Village001CSeenTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "archive mismatch"):
                 seen.admit_adapter(p, p / "unpacked", member)
             self.assertFalse((p / "unpacked").exists())
+
+    def test_score_pair_deltas_are_stratified(self):
+        packet, key = seen.build_packet(self.rows, self.synthetic_cells())
+        ratings = copy.deepcopy(packet)
+        for r, k in zip(ratings, key):
+            for metric in scores.METRICS:
+                r[metric] = {"BASE": 1, "C": 2, "TARGET": 3}[k["source"]]
+        result = scores.evaluate(packet, ratings, key)
+        for stratum, n in (("all", 24), ("ancestral_copy", 12), ("cloud_expansion", 12)):
+            effect = result[stratum]["paired_C_minus_BASE"]["task_fit_0_to_4"]
+            self.assertEqual(effect["equal_member"]["exact_mean"], "1")
+            self.assertEqual(effect["tasks"], n)
+        ratings[0]["task_fit_0_to_4"] = True
+        with self.assertRaisesRegex(ValueError, "invalid"):
+            scores.evaluate(packet, ratings, key)
+
+    def test_score_refuses_changed_contents(self):
+        packet, key = seen.build_packet(self.rows, self.synthetic_cells())
+        ratings = copy.deepcopy(packet)
+        ratings[0]["response"] += " altered"
+        with self.assertRaisesRegex(ValueError, "Review content changed"):
+            scores.evaluate(packet, ratings, key)
 
     def test_trigrams_are_descriptive(self):
         self.assertEqual(seen.diagnostic("A B C a b c")["repeat_trigram_count"], 1)
