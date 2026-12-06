@@ -1,6 +1,6 @@
 # VILLAGE-001 — Original C seen-example execution
 
-**Result: 48/48 native generations completed; semantic interpretation is pending blind rating. No new population qualification.** This reproduces the bounded seen-example test proposed in the [C baseline audit](../diagnostic-20261119/C_BASELINE_AUDIT.md). #9 remains open and the historical E gate remains failed.
+**Result: 48/48 native generations completed; one isolated blind assessment completed. No new population qualification.** This reproduces the bounded seen-example test proposed in the [C baseline audit](../diagnostic-20261119/C_BASELINE_AUDIT.md). #9 remains open and the historical E gate remains failed.
 
 | Native observation | BASE | Original C |
 |---|---:|---:|
@@ -22,4 +22,16 @@ Execution used four CPU threads on Intel Xeon Platinum 8573C / Linux, Python 3.1
 - Ten regression tests pass in ordinary Python and with optimization enabled. Readback checked byte equality for each committed evidence file and source/input-lock hashes against the run config.
 - No generation result was rejected or rerun. No provider requests, optimizer steps, or model weights were published.
 
-A blind comparison of task fit, grounding, and repetition is required before interpreting whether target quality, imitation, or narrow transfer is the better-supported next hypothesis. This was an intentionally seen 12-member panel. It cannot qualify other siblings, identify a causal mechanism, authorize 36-way retraining, or replace the sealed E/F evidence.
+## Independent blind readback
+
+One isolated model-assisted reviewer rated all 72 unlabeled candidates on the published rubric. No human rating is claimed. The reviewer received only the pinned blank packet and rubric, not the source labels or evidence report. [All 72 ratings were frozen](https://github.com/techrote/neurounner/blob/4b5c2bfcc7c832d372506814fa5eb38802d05ea1/experiments/village-001/seen-c-20261206/evidence/independent-blind-ratings.json) before joining the key; see the [computed readback](evidence/scores.json). This is one reviewer and style may still be recognizable.
+
+| Equal-member mean, 0–4 | BASE | Original C | Authored target | Paired C − BASE |
+|---|---:|---:|---:|---:|
+| Task fit | 1.292 | 2.375 | 3.667 | +1.083 (13/12) |
+| Grounding | 1.750 | 2.333 | 3.542 | +0.583 (7/12) |
+| Repetition, lower is better | 2.375 | 1.542 | 0.167 | −0.833 (−5/6) |
+
+C improves task fit for 11/12 member means, one unchanged. The task-fit gain is +1.417 for ancestral examples and +0.750 for expansion cases. C still trails its own authored targets by 1.292 on average on these seen tasks. The chosen target sample is mostly suitable by this rubric, so a blanket bad-target explanation is not supported here; the previously documented counterexamples outside this narrow selection remain real. The next discriminating check is fitting versus decoding: compare teacher-forced target likelihood and termination behavior on the same data without training or opening a seal, then request a matched preregistration before any training. Different input difficulty by stratum and BASE's higher cap exhaustion can influence the observed gap; the design does not attribute a causal mechanism.
+
+This was an intentionally seen 12-member panel; the twelve member means are the replication units, not 72 independent models. It cannot qualify other siblings, establish generalization, authorize 36-way retraining, replace sealed E/F evidence or satisfy the separate detective human relevance review.
