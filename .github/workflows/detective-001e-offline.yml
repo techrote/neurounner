@@ -1,0 +1,73 @@
+name: DETECTIVE-001E offline playable case and transaction boundary
+
+on:
+  push:
+    paths:
+      - ".gitattributes"
+      - "scripts/detective_001_contract.py"
+      - "scripts/detective_003a_session.py"
+      - "scripts/detective_003c_scripter_bridge.py"
+      - "experiments/detective-001/pilot-case.json"
+      - "scripts/detective_001e_playable.py"
+      - "experiments/detective-003/scripter-bridge.json"
+      - "experiments/detective-003/session-fixture.json"
+      - "tests/test_detective_001_contract.py"
+      - "tests/test_detective_003a_session.py"
+      - "tests/test_detective_003c_scripter_bridge.py"
+      - "tests/test_detective_001e_playable.py"
+      - ".github/workflows/detective-001e-offline.yml"
+      - "experiments/detective-001e/**"
+  pull_request:
+    paths:
+      - ".gitattributes"
+      - "scripts/detective_001_contract.py"
+      - "scripts/detective_003a_session.py"
+      - "scripts/detective_003c_scripter_bridge.py"
+      - "experiments/detective-001/pilot-case.json"
+      - "scripts/detective_001e_playable.py"
+      - "experiments/detective-003/scripter-bridge.json"
+      - "experiments/detective-003/session-fixture.json"
+      - "tests/test_detective_001_contract.py"
+      - "tests/test_detective_003a_session.py"
+      - "tests/test_detective_003c_scripter_bridge.py"
+      - "tests/test_detective_001e_playable.py"
+      - ".github/workflows/detective-001e-offline.yml"
+      - "experiments/detective-001e/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-play:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Confirm frozen input bytes
+        run: git ls-files --eol -- scripts/detective_001_contract.py scripts/detective_003a_session.py experiments/detective-001/pilot-case.json
+      - name: Compile model-free integration
+        run: python -m py_compile scripts/detective_001e_playable.py tests/test_detective_001e_playable.py
+      - name: Run source-pinned authority and playable-case regressions
+        run: |
+          python -m unittest tests.test_detective_001_contract tests.test_detective_003a_session tests.test_detective_003c_scripter_bridge tests.test_detective_001e_playable -v
+      - name: Run playable fixture with no models
+        run: |
+          python scripts/detective_001e_playable.py --smoke > "smoke-001e.json"
+          python - "smoke-001e.json" <<'PY'
+          import json, sys
+          x = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert x["mandatory_leads_recovered"] == 2
+          assert x["solvable_without_dialogue"] is True
+          assert x["optimizer_steps"] == 0
+          assert x["production_admission"] is False
+          print("OFFLINE PLAYABILITY / INDEPENDENT CLUE ROUTES / NO MODEL: PASS")
+          PY
