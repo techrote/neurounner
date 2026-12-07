@@ -5,7 +5,7 @@ Scope: [DETECTIVE-001 #103](https://github.com/techrote/neurounner/issues/103), 
 ## Read or play now
 
 - **Read:** [The Shift That Kept Turning](https://github.com/techrote/neurounner/blob/ad5075efe10321f70c7ab0f06937924c71b00709/datasets/story-001-v2/compiled/story.md). One 3,057-word Sprocket story, with its exact accepted bytes untouched.
-- **Play from the candidate:** [Bay Seventeen, offline edition](https://github.com/techrote/neurounner/pull/261). From the candidate checkout, use the [player recipe and measured report](https://github.com/techrote/neurounner/blob/617790951d4872b2bde774e831bdac51becff347/experiments/detective-001e/PLAYTEST_REPORT.md). This is a playable CLI case with fixture dialogue; it is not a live model game or engine port.
+- **Play from the candidate:** [Bay Seventeen, offline edition](https://github.com/techrote/neurounner/pull/261). From the candidate checkout, use the [player recipe and measured report](https://github.com/techrote/neurounner/blob/617790951d4872b2bde774e831bdac51becff347/experiments/detective-001e/PLAYTEST_REPORT.md). This is a playable CLI case with fixture dialogue; it is not a live model game or engine port. Start with `help` to list the witnesses and inspectable records, then `notebook` to see the theory choices. In the CLI the initial `solvable_without_dialogue: false` means you have not inspected enough records **yet**, not that witnesses are required. On exact head `6b3907fd`, both a two-interview route and the evidence-only route in reverse record order resolved; trying to conclude after interviews alone was refused.
 
 ## Delivery and admission
 
