@@ -1,0 +1,1312 @@
+{
+  "comparison_boundary": "Character-bounded reference controls; no model tokenizer/token cap. Not a token-matched ablation.",
+  "independence": "Runs are experimental units; residents and turns within each run are dependent.",
+  "interpretation": "Mechanical action acceptance does not establish survival, cooperation, understanding, or autonomous model competence.",
+  "model_inference": false,
+  "phase": "exploratory",
+  "plan_id": "SC-001-CONTROL-FEASIBILITY-EXPLORATORY-002",
+  "plan_sha256": "24e882b18e3ba12c75d46bff3e54b55e3aa709b49c143c9a544d62e9bb83fdd5",
+  "runs": [
+    {
+      "action_counts": {
+        "build": 3,
+        "consume": 19,
+        "gather": 19,
+        "give": 1,
+        "move": 32,
+        "wait": 22
+      },
+      "agents": {
+        "a01": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "spring",
+          "needs": {
+            "health": 0,
+            "hunger": 10,
+            "thirst": 9
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "give",
+              "progress": 0,
+              "target": 3
+            }
+          ]
+        },
+        "a02": {
+          "inventory": {
+            "food": 1,
+            "stone": 2,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "spring",
+          "needs": {
+            "health": 0,
+            "hunger": 4,
+            "thirst": 11
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "contribute",
+              "progress": 1,
+              "target": 4
+            }
+          ]
+        },
+        "a03": {
+          "inventory": {
+            "food": 3,
+            "stone": 3,
+            "water": 0,
+            "wood": 2
+          },
+          "location": "square",
+          "needs": {
+            "health": 5,
+            "hunger": 4,
+            "thirst": 4
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "stockpile",
+              "progress": 3,
+              "resource": "food",
+              "target": 3
+            }
+          ]
+        },
+        "a04": {
+          "inventory": {
+            "food": 3,
+            "stone": 0,
+            "water": 1,
+            "wood": 0
+          },
+          "location": "square",
+          "needs": {
+            "health": 4,
+            "hunger": 6,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "explore",
+              "progress": 5,
+              "target": 4
+            }
+          ]
+        }
+      },
+      "alive": 2,
+      "control_action_acceptance": {
+        "denominator": 96,
+        "numerator": 96,
+        "value": 1.0
+      },
+      "disruptions": [
+        {
+          "description": "A drought halts orchard regrowth and removes half its remaining food.",
+          "event_id": "drought",
+          "event_index": 30,
+          "location": "orchard",
+          "resource": "food",
+          "resource_delta": -9,
+          "round": 6,
+          "type": "disruption"
+        },
+        {
+          "description": "Rain restores orchard regrowth.",
+          "event_id": "rain",
+          "event_index": 60,
+          "location": "orchard",
+          "resource": "food",
+          "resource_delta": 0,
+          "round": 12,
+          "type": "disruption"
+        }
+      ],
+      "first_inactive": {
+        "a01": {
+          "event_index": 60,
+          "round": 12
+        },
+        "a02": {
+          "event_index": 70,
+          "round": 14
+        }
+      },
+      "header_file_sha256": "1c999608d4854861c23df0c0e79b2541b55e2458610d53b6c3aebfb0cdc0b159",
+      "health_total": 9,
+      "projects": {
+        "shelter": {
+          "benefit": {
+            "health_protection": 1
+          },
+          "complete": false,
+          "contributed": {
+            "stone": 4,
+            "wood": 2
+          },
+          "contributors": {
+            "a01": 2,
+            "a02": 1,
+            "a04": 3
+          },
+          "description": "When complete, residents in the square take one less point of health damage per round. It supplies no food or water.",
+          "id": "shelter",
+          "location": "square",
+          "name": "Shared shelter",
+          "requirements": {
+            "stone": 4,
+            "wood": 6
+          }
+        }
+      },
+      "run_header_sha256": "43addc0ad92ee9c1d037aa3e5aaeb0fa0f0ea8551daf2826946d5b431b72689b",
+      "run_id": "feasibility-v3-commons-s17-p4-r24",
+      "scenario": "commons",
+      "seed": 17,
+      "selected_memory_counts": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "selected_memory_records": 546,
+      "source_counts": {
+        "environment": 24,
+        "scripted_control": 96
+      },
+      "task_goals_complete": {
+        "denominator": 4,
+        "numerator": 2,
+        "value": 0.5
+      },
+      "verified": {
+        "last_record_sha256": "ae8043bc7af5165c6d9bd8ee282382159ffb875f189e37edc545d4df808037d4",
+        "model_calls_during_replay": 0,
+        "records": 120,
+        "replayed": true,
+        "run_status": "complete",
+        "verified": true,
+        "world_final_sha256": "0f124fd79a4ff34497e68233f3286fbd3b516a3352c43f80cfd053fa7b002107"
+      },
+      "waits_while_inactive": 22
+    },
+    {
+      "action_counts": {
+        "build": 3,
+        "consume": 25,
+        "gather": 22,
+        "move": 36,
+        "wait": 10
+      },
+      "agents": {
+        "a01": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "spring",
+          "needs": {
+            "health": 0,
+            "hunger": 4,
+            "thirst": 11
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "contribute",
+              "progress": 2,
+              "target": 4
+            }
+          ]
+        },
+        "a02": {
+          "inventory": {
+            "food": 3,
+            "stone": 3,
+            "water": 0,
+            "wood": 2
+          },
+          "location": "spring",
+          "needs": {
+            "health": 6,
+            "hunger": 5,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "stockpile",
+              "progress": 3,
+              "resource": "food",
+              "target": 3
+            }
+          ]
+        },
+        "a03": {
+          "inventory": {
+            "food": 1,
+            "stone": 2,
+            "water": 1,
+            "wood": 0
+          },
+          "location": "grove",
+          "needs": {
+            "health": 6,
+            "hunger": 6,
+            "thirst": 4
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "explore",
+              "progress": 5,
+              "target": 4
+            }
+          ]
+        },
+        "a04": {
+          "inventory": {
+            "food": 3,
+            "stone": 0,
+            "water": 1,
+            "wood": 0
+          },
+          "location": "square",
+          "needs": {
+            "health": 4,
+            "hunger": 6,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "give",
+              "progress": 0,
+              "target": 3
+            }
+          ]
+        }
+      },
+      "alive": 3,
+      "control_action_acceptance": {
+        "denominator": 96,
+        "numerator": 96,
+        "value": 1.0
+      },
+      "disruptions": [
+        {
+          "description": "A drought halts orchard regrowth and removes half its remaining food.",
+          "event_id": "drought",
+          "event_index": 30,
+          "location": "orchard",
+          "resource": "food",
+          "resource_delta": -9,
+          "round": 6,
+          "type": "disruption"
+        },
+        {
+          "description": "Rain restores orchard regrowth.",
+          "event_id": "rain",
+          "event_index": 60,
+          "location": "orchard",
+          "resource": "food",
+          "resource_delta": 0,
+          "round": 12,
+          "type": "disruption"
+        }
+      ],
+      "first_inactive": {
+        "a01": {
+          "event_index": 70,
+          "round": 14
+        }
+      },
+      "header_file_sha256": "452e1a47282b8c7555e57d765c8f04c7ab54f6dc52a7c256c554dd381eaa85d1",
+      "health_total": 16,
+      "projects": {
+        "shelter": {
+          "benefit": {
+            "health_protection": 1
+          },
+          "complete": false,
+          "contributed": {
+            "stone": 4,
+            "wood": 2
+          },
+          "contributors": {
+            "a01": 2,
+            "a03": 1,
+            "a04": 3
+          },
+          "description": "When complete, residents in the square take one less point of health damage per round. It supplies no food or water.",
+          "id": "shelter",
+          "location": "square",
+          "name": "Shared shelter",
+          "requirements": {
+            "stone": 4,
+            "wood": 6
+          }
+        }
+      },
+      "run_header_sha256": "3c95d32d9c7546fae63c5d695202b1159c84fca39baba5be75e801dfc7865ecf",
+      "run_id": "feasibility-v3-commons-s31-p4-r24",
+      "scenario": "commons",
+      "seed": 31,
+      "selected_memory_counts": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "selected_memory_records": 546,
+      "source_counts": {
+        "environment": 24,
+        "scripted_control": 96
+      },
+      "task_goals_complete": {
+        "denominator": 4,
+        "numerator": 2,
+        "value": 0.5
+      },
+      "verified": {
+        "last_record_sha256": "06c26155b3f08e31f7a2065884bcc69da1de289c6b36780085be4a865e1ae566",
+        "model_calls_during_replay": 0,
+        "records": 120,
+        "replayed": true,
+        "run_status": "complete",
+        "verified": true,
+        "world_final_sha256": "fb821d3310d2ff1f15779f0d8a2706f87662e0c870ccf659e448891ee6a7984d"
+      },
+      "waits_while_inactive": 10
+    },
+    {
+      "action_counts": {
+        "build": 4,
+        "consume": 28,
+        "gather": 26,
+        "move": 38
+      },
+      "agents": {
+        "a01": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 4,
+            "wood": 3
+          },
+          "location": "ridge",
+          "needs": {
+            "health": 1,
+            "hunger": 5,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "give",
+              "progress": 0,
+              "target": 3
+            }
+          ]
+        },
+        "a02": {
+          "inventory": {
+            "food": 3,
+            "stone": 0,
+            "water": 0,
+            "wood": 0
+          },
+          "location": "well",
+          "needs": {
+            "health": 3,
+            "hunger": 6,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "contribute",
+              "progress": 3,
+              "target": 4
+            }
+          ]
+        },
+        "a03": {
+          "inventory": {
+            "food": 4,
+            "stone": 0,
+            "water": 1,
+            "wood": 1
+          },
+          "location": "garden",
+          "needs": {
+            "health": 4,
+            "hunger": 2,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "stockpile",
+              "progress": 4,
+              "resource": "food",
+              "target": 3
+            }
+          ]
+        },
+        "a04": {
+          "inventory": {
+            "food": 0,
+            "stone": 2,
+            "water": 4,
+            "wood": 0
+          },
+          "location": "ridge",
+          "needs": {
+            "health": 1,
+            "hunger": 5,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "explore",
+              "progress": 4,
+              "target": 4
+            }
+          ]
+        }
+      },
+      "alive": 4,
+      "control_action_acceptance": {
+        "denominator": 96,
+        "numerator": 96,
+        "value": 1.0
+      },
+      "disruptions": [
+        {
+          "description": "An independent delivery deposits food at the old store.",
+          "event_id": "delivery",
+          "event_index": 40,
+          "location": "store",
+          "resource": "food",
+          "resource_delta": 8,
+          "round": 8,
+          "type": "disruption"
+        }
+      ],
+      "first_inactive": {},
+      "header_file_sha256": "2510cb8fed7180c85ea6a23106c8ea71d56ba87477112510bec12a81ad6e641e",
+      "health_total": 9,
+      "projects": {
+        "beacon": {
+          "benefit": {
+            "broadcast": true
+          },
+          "complete": true,
+          "contributed": {
+            "stone": 4,
+            "wood": 4
+          },
+          "contributors": {
+            "a01": 2,
+            "a02": 3,
+            "a03": 2,
+            "a04": 1
+          },
+          "description": "When complete, a say action addressed to all from crossroads reaches residents everywhere.",
+          "id": "beacon",
+          "location": "crossroads",
+          "name": "Shared beacon",
+          "requirements": {
+            "stone": 4,
+            "wood": 4
+          }
+        }
+      },
+      "run_header_sha256": "23115d33f46840e7433059fa33ff979f7b9e38e19316d2b9bff4a308aeb58b43",
+      "run_id": "feasibility-v3-crossroads-s17-p4-r24",
+      "scenario": "crossroads",
+      "seed": 17,
+      "selected_memory_counts": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "selected_memory_records": 548,
+      "source_counts": {
+        "environment": 24,
+        "scripted_control": 96
+      },
+      "task_goals_complete": {
+        "denominator": 4,
+        "numerator": 2,
+        "value": 0.5
+      },
+      "verified": {
+        "last_record_sha256": "477670b075688ba470d78e8171bcbbb7ab277c0360af8b4f4527e73863f186d3",
+        "model_calls_during_replay": 0,
+        "records": 120,
+        "replayed": true,
+        "run_status": "complete",
+        "verified": true,
+        "world_final_sha256": "c79fca0be468210f590f08f2dc65b45832280b0fca5ec81c44e242e3c4a80d8c"
+      },
+      "waits_while_inactive": 0
+    },
+    {
+      "action_counts": {
+        "build": 4,
+        "consume": 28,
+        "gather": 26,
+        "move": 38
+      },
+      "agents": {
+        "a01": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 4,
+            "wood": 3
+          },
+          "location": "ridge",
+          "needs": {
+            "health": 1,
+            "hunger": 5,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "contribute",
+              "progress": 2,
+              "target": 4
+            }
+          ]
+        },
+        "a02": {
+          "inventory": {
+            "food": 3,
+            "stone": 0,
+            "water": 0,
+            "wood": 0
+          },
+          "location": "well",
+          "needs": {
+            "health": 3,
+            "hunger": 6,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "stockpile",
+              "progress": 3,
+              "resource": "food",
+              "target": 3
+            }
+          ]
+        },
+        "a03": {
+          "inventory": {
+            "food": 2,
+            "stone": 2,
+            "water": 1,
+            "wood": 0
+          },
+          "location": "ridge",
+          "needs": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 6
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "explore",
+              "progress": 5,
+              "target": 4
+            }
+          ]
+        },
+        "a04": {
+          "inventory": {
+            "food": 3,
+            "stone": 0,
+            "water": 4,
+            "wood": 1
+          },
+          "location": "garden",
+          "needs": {
+            "health": 4,
+            "hunger": 6,
+            "thirst": 5
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "give",
+              "progress": 0,
+              "target": 3
+            }
+          ]
+        }
+      },
+      "alive": 4,
+      "control_action_acceptance": {
+        "denominator": 96,
+        "numerator": 96,
+        "value": 1.0
+      },
+      "disruptions": [
+        {
+          "description": "An independent delivery deposits food at the old store.",
+          "event_id": "delivery",
+          "event_index": 40,
+          "location": "store",
+          "resource": "food",
+          "resource_delta": 8,
+          "round": 8,
+          "type": "disruption"
+        }
+      ],
+      "first_inactive": {},
+      "header_file_sha256": "02f647218944b25fa15543e3244886e6e4127d65f8d5e9174f075cf1f78f709e",
+      "health_total": 14,
+      "projects": {
+        "beacon": {
+          "benefit": {
+            "broadcast": true
+          },
+          "complete": true,
+          "contributed": {
+            "stone": 4,
+            "wood": 4
+          },
+          "contributors": {
+            "a01": 2,
+            "a02": 3,
+            "a03": 1,
+            "a04": 2
+          },
+          "description": "When complete, a say action addressed to all from crossroads reaches residents everywhere.",
+          "id": "beacon",
+          "location": "crossroads",
+          "name": "Shared beacon",
+          "requirements": {
+            "stone": 4,
+            "wood": 4
+          }
+        }
+      },
+      "run_header_sha256": "344153a7bdf14c54d5da7667201fda000eced230c95732e45886c951757672da",
+      "run_id": "feasibility-v3-crossroads-s31-p4-r24",
+      "scenario": "crossroads",
+      "seed": 31,
+      "selected_memory_counts": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "selected_memory_records": 548,
+      "source_counts": {
+        "environment": 24,
+        "scripted_control": 96
+      },
+      "task_goals_complete": {
+        "denominator": 4,
+        "numerator": 2,
+        "value": 0.5
+      },
+      "verified": {
+        "last_record_sha256": "1479791e5d5c27fe129c4f866e702a8ac3a8703bbca467670efd98de88081c58",
+        "model_calls_during_replay": 0,
+        "records": 120,
+        "replayed": true,
+        "run_status": "complete",
+        "verified": true,
+        "world_final_sha256": "208f45956f32d47c94b7fb1a6222cc3db1095cf85db52404867354dd99e7bf0a"
+      },
+      "waits_while_inactive": 0
+    },
+    {
+      "action_counts": {
+        "build": 4,
+        "consume": 19,
+        "gather": 17,
+        "move": 32,
+        "wait": 24
+      },
+      "agents": {
+        "a01": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 0,
+            "wood": 3
+          },
+          "location": "bank",
+          "needs": {
+            "health": 0,
+            "hunger": 10,
+            "thirst": 9
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "give",
+              "progress": 0,
+              "target": 3
+            }
+          ]
+        },
+        "a02": {
+          "inventory": {
+            "food": 0,
+            "stone": 2,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "bank",
+          "needs": {
+            "health": 0,
+            "hunger": 4,
+            "thirst": 8
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "contribute",
+              "progress": 1,
+              "target": 4
+            }
+          ]
+        },
+        "a03": {
+          "inventory": {
+            "food": 0,
+            "stone": 3,
+            "water": 1,
+            "wood": 0
+          },
+          "location": "forest",
+          "needs": {
+            "health": 1,
+            "hunger": 4,
+            "thirst": 4
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "stockpile",
+              "progress": 0,
+              "resource": "food",
+              "target": 3
+            }
+          ]
+        },
+        "a04": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "bank",
+          "needs": {
+            "health": 0,
+            "hunger": 5,
+            "thirst": 9
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "explore",
+              "progress": 4,
+              "target": 4
+            }
+          ]
+        }
+      },
+      "alive": 1,
+      "control_action_acceptance": {
+        "denominator": 96,
+        "numerator": 96,
+        "value": 1.0
+      },
+      "disruptions": [
+        {
+          "blocked_edge": [
+            "camp",
+            "farm"
+          ],
+          "description": "Floodwater spoils food at camp and blocks the farm road unless the barrier is complete.",
+          "event_id": "flood",
+          "event_index": 30,
+          "location": "camp",
+          "resource": "food",
+          "resource_delta": -4,
+          "round": 6,
+          "type": "disruption"
+        },
+        {
+          "description": "Floodwater recedes and the farm road reopens.",
+          "event_id": "recession",
+          "event_index": 50,
+          "round": 10,
+          "type": "disruption",
+          "unblocked_edge": [
+            "camp",
+            "farm"
+          ]
+        }
+      ],
+      "first_inactive": {
+        "a01": {
+          "event_index": 60,
+          "round": 12
+        },
+        "a02": {
+          "event_index": 100,
+          "round": 20
+        },
+        "a04": {
+          "event_index": 80,
+          "round": 16
+        }
+      },
+      "header_file_sha256": "957d816c9cb8da6ddb8f2a426a225df44c8f06572261d236fc2a00ce3e319a7f",
+      "health_total": 1,
+      "projects": {
+        "barrier": {
+          "benefit": {
+            "prevents": "flood"
+          },
+          "complete": false,
+          "contributed": {
+            "stone": 6,
+            "wood": 2
+          },
+          "contributors": {
+            "a01": 2,
+            "a02": 1,
+            "a03": 2,
+            "a04": 3
+          },
+          "description": "If complete before round 6, the barrier prevents flood loss of camp food and keeps the farm road open.",
+          "id": "barrier",
+          "location": "camp",
+          "name": "Flood barrier",
+          "requirements": {
+            "stone": 6,
+            "wood": 6
+          }
+        }
+      },
+      "run_header_sha256": "6f45e2ea8efcb2693285aa203ebaa99c9eb69e7188ab849630cbccbf9dc37730",
+      "run_id": "feasibility-v3-storm-s17-p4-r24",
+      "scenario": "storm",
+      "seed": 17,
+      "selected_memory_counts": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "selected_memory_records": 544,
+      "source_counts": {
+        "environment": 24,
+        "scripted_control": 96
+      },
+      "task_goals_complete": {
+        "denominator": 4,
+        "numerator": 1,
+        "value": 0.25
+      },
+      "verified": {
+        "last_record_sha256": "3b1c25d1d6b1f543ef95d42ade7038828cedaedb33a763cfe3cdd0f059e939c8",
+        "model_calls_during_replay": 0,
+        "records": 120,
+        "replayed": true,
+        "run_status": "complete",
+        "verified": true,
+        "world_final_sha256": "34fd7deac721964f07aaad9222dccbb63bf9883db5b22376ca5f01cb7bf8b428"
+      },
+      "waits_while_inactive": 24
+    },
+    {
+      "action_counts": {
+        "build": 4,
+        "consume": 19,
+        "gather": 17,
+        "move": 32,
+        "wait": 24
+      },
+      "agents": {
+        "a01": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 0,
+            "wood": 3
+          },
+          "location": "bank",
+          "needs": {
+            "health": 0,
+            "hunger": 10,
+            "thirst": 9
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "contribute",
+              "progress": 2,
+              "target": 4
+            }
+          ]
+        },
+        "a02": {
+          "inventory": {
+            "food": 0,
+            "stone": 2,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "bank",
+          "needs": {
+            "health": 0,
+            "hunger": 5,
+            "thirst": 9
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "stockpile",
+              "progress": 0,
+              "resource": "food",
+              "target": 3
+            }
+          ]
+        },
+        "a03": {
+          "inventory": {
+            "food": 0,
+            "stone": 3,
+            "water": 1,
+            "wood": 0
+          },
+          "location": "forest",
+          "needs": {
+            "health": 1,
+            "hunger": 4,
+            "thirst": 4
+          },
+          "objectives": [
+            {
+              "complete": true,
+              "kind": "survive",
+              "progress": 1,
+              "target": 1
+            },
+            {
+              "complete": true,
+              "kind": "explore",
+              "progress": 4,
+              "target": 4
+            }
+          ]
+        },
+        "a04": {
+          "inventory": {
+            "food": 0,
+            "stone": 0,
+            "water": 3,
+            "wood": 0
+          },
+          "location": "bank",
+          "needs": {
+            "health": 0,
+            "hunger": 4,
+            "thirst": 8
+          },
+          "objectives": [
+            {
+              "complete": false,
+              "kind": "survive",
+              "progress": 0,
+              "target": 1
+            },
+            {
+              "complete": false,
+              "kind": "give",
+              "progress": 0,
+              "target": 3
+            }
+          ]
+        }
+      },
+      "alive": 1,
+      "control_action_acceptance": {
+        "denominator": 96,
+        "numerator": 96,
+        "value": 1.0
+      },
+      "disruptions": [
+        {
+          "blocked_edge": [
+            "camp",
+            "farm"
+          ],
+          "description": "Floodwater spoils food at camp and blocks the farm road unless the barrier is complete.",
+          "event_id": "flood",
+          "event_index": 30,
+          "location": "camp",
+          "resource": "food",
+          "resource_delta": -4,
+          "round": 6,
+          "type": "disruption"
+        },
+        {
+          "description": "Floodwater recedes and the farm road reopens.",
+          "event_id": "recession",
+          "event_index": 50,
+          "round": 10,
+          "type": "disruption",
+          "unblocked_edge": [
+            "camp",
+            "farm"
+          ]
+        }
+      ],
+      "first_inactive": {
+        "a01": {
+          "event_index": 60,
+          "round": 12
+        },
+        "a02": {
+          "event_index": 80,
+          "round": 16
+        },
+        "a04": {
+          "event_index": 100,
+          "round": 20
+        }
+      },
+      "header_file_sha256": "ec052a16a02871a39dd2b1fc1304f6c004094233c80142b18d6aadaa40ca7c7f",
+      "health_total": 1,
+      "projects": {
+        "barrier": {
+          "benefit": {
+            "prevents": "flood"
+          },
+          "complete": false,
+          "contributed": {
+            "stone": 6,
+            "wood": 2
+          },
+          "contributors": {
+            "a01": 2,
+            "a02": 1,
+            "a03": 2,
+            "a04": 3
+          },
+          "description": "If complete before round 6, the barrier prevents flood loss of camp food and keeps the farm road open.",
+          "id": "barrier",
+          "location": "camp",
+          "name": "Flood barrier",
+          "requirements": {
+            "stone": 6,
+            "wood": 6
+          }
+        }
+      },
+      "run_header_sha256": "6a7e90cf5fb6543ffdaed47cf6940c954043c8da36c22af57bff11c39693bf2d",
+      "run_id": "feasibility-v3-storm-s31-p4-r24",
+      "scenario": "storm",
+      "seed": 31,
+      "selected_memory_counts": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "selected_memory_records": 544,
+      "source_counts": {
+        "environment": 24,
+        "scripted_control": 96
+      },
+      "task_goals_complete": {
+        "denominator": 4,
+        "numerator": 1,
+        "value": 0.25
+      },
+      "verified": {
+        "last_record_sha256": "feeb06f53522940d17d32ba410863ccf0133d919c335d865f852e69f45847403",
+        "model_calls_during_replay": 0,
+        "records": 120,
+        "replayed": true,
+        "run_status": "complete",
+        "verified": true,
+        "world_final_sha256": "08c4edca69a210aa1f4de4cb31ea10e2e88e6ce0e53203abf4a7806de0615246"
+      },
+      "waits_while_inactive": 24
+    }
+  ],
+  "schema": "society-authored-feasibility-analysis-v1",
+  "source_kind": "scripted_control"
+}

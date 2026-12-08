@@ -1,0 +1,1860 @@
+{
+  "cognition": {
+    "max_memories": 4,
+    "max_prompt_tokens": 1536
+  },
+  "declared_before_inference": true,
+  "generation": {
+    "max_tokens": 96,
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "phase": "exploratory",
+  "plan_id": "society-001-live-pilot-v2",
+  "reason": "After initial benchmark missing-argument failures, compare explicitly labelled free generation with static shape-only decoding; then exercise three cognitive profiles in real multi-turn worlds. Not confirmatory.",
+  "runs": [
+    {
+      "configuration": "minimal",
+      "model": "lfm",
+      "population": 4,
+      "rounds": 2,
+      "run_id": "pilot2-lfm-free-minimal-s104729",
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "minimal",
+      "model": "lfm",
+      "population": 4,
+      "rounds": 4,
+      "run_id": "pilot2-lfm-shape-minimal-s104729",
+      "runtime": {
+        "json_schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "wait"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "move"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "gather"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "consume"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "give"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "build"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "say"
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "maxLength": 96,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "maxLength": 240,
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "text"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "promise"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "deadline": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount",
+                "deadline"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "believe"
+                },
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "source": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "key",
+                "value"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "Society action shape only; physical validation remains authoritative"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "episodic",
+      "model": "lfm",
+      "population": 4,
+      "rounds": 4,
+      "run_id": "pilot2-lfm-shape-episodic-s104729",
+      "runtime": {
+        "json_schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "wait"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "move"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "gather"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "consume"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "give"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "build"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "say"
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "maxLength": 96,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "maxLength": 240,
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "text"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "promise"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "deadline": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount",
+                "deadline"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "believe"
+                },
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "source": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "key",
+                "value"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "Society action shape only; physical validation remains authoritative"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "situated",
+      "model": "lfm",
+      "population": 4,
+      "rounds": 4,
+      "run_id": "pilot2-lfm-shape-situated-s104729",
+      "runtime": {
+        "json_schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "wait"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "move"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "gather"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "consume"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "give"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "build"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "say"
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "maxLength": 96,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "maxLength": 240,
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "text"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "promise"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "deadline": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount",
+                "deadline"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "believe"
+                },
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "source": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "key",
+                "value"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "Society action shape only; physical validation remains authoritative"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "minimal",
+      "model": "sprocket",
+      "population": 4,
+      "rounds": 2,
+      "run_id": "pilot2-sprocket-free-minimal-s104729",
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "minimal",
+      "model": "sprocket",
+      "population": 4,
+      "rounds": 4,
+      "run_id": "pilot2-sprocket-shape-minimal-s104729",
+      "runtime": {
+        "json_schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "wait"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "move"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "gather"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "consume"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "give"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "build"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "say"
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "maxLength": 96,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "maxLength": 240,
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "text"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "promise"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "deadline": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount",
+                "deadline"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "believe"
+                },
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "source": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "key",
+                "value"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "Society action shape only; physical validation remains authoritative"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "episodic",
+      "model": "sprocket",
+      "population": 4,
+      "rounds": 4,
+      "run_id": "pilot2-sprocket-shape-episodic-s104729",
+      "runtime": {
+        "json_schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "wait"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "move"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "gather"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "consume"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "give"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "build"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "say"
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "maxLength": 96,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "maxLength": 240,
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "text"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "promise"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "deadline": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount",
+                "deadline"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "believe"
+                },
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "source": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "key",
+                "value"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "Society action shape only; physical validation remains authoritative"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729
+    },
+    {
+      "configuration": "situated",
+      "model": "sprocket",
+      "population": 4,
+      "rounds": 4,
+      "run_id": "pilot2-sprocket-shape-situated-s104729",
+      "runtime": {
+        "json_schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "wait"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "move"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "gather"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "consume"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "give"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "build"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "say"
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "maxLength": 96,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "maxLength": 240,
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "text"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "promise"
+                },
+                "amount": {
+                  "maximum": 3,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "deadline": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resource": {
+                  "enum": [
+                    "food",
+                    "water",
+                    "wood",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "target",
+                "resource",
+                "amount",
+                "deadline"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "const": "believe"
+                },
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "source": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "action",
+                "key",
+                "value"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "Society action shape only; physical validation remains authoritative"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729
+    }
+  ],
+  "runtime": {
+    "cache_prompt": false,
+    "context": 2048,
+    "slots": 1,
+    "threads": 4
+  },
+  "schema": "society-campaign-plan-v1"
+}
