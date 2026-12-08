@@ -1,0 +1,93 @@
+name: SOCIETY-001 qualification and bounded CPU research
+
+on:
+  pull_request:
+    paths:
+      - 'society/**'
+      - 'tests/test_society_*.py'
+      - 'scripts/society_*.py'
+      - 'experiments/society-001/**'
+      - '.github/workflows/society-001.yml'
+  push:
+    branches: ['renaissance/synthetic-civilisations-001']
+    paths:
+      - 'society/**'
+      - 'tests/test_society_*.py'
+      - 'scripts/society_*.py'
+      - 'experiments/society-001/**'
+      - '.github/workflows/society-001.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authority, memory, inference-boundary, replay, archive and observer tests
+        run: python -m unittest discover -s tests -p 'test_society_*.py' -v
+
+  inference:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[society-run]'))
+    needs: offline
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [lfm, sprocket, controls]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      SOCIETY_LANE: ${{ matrix.lane }}
+      SOCIETY_DATASET: society-001-${{ github.run_id }}-${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Verify the existing pinned local CPU runtime and selected model
+        if: matrix.lane != 'controls'
+        run: |
+          mkdir -p "results/society-$SOCIETY_LANE/execution"
+          bash scripts/bootstrap.sh "$SOCIETY_LANE" > "results/society-$SOCIETY_LANE/execution/bootstrap.log" 2>&1
+      - name: Execute the frozen campaign lane
+        run: |
+          mkdir -p "results/society-$SOCIETY_LANE/execution"
+          python -m society campaign --plan experiments/society-001/hosted-plan.json --lane "$SOCIETY_LANE" --out "results/society-$SOCIETY_LANE" > "results/society-$SOCIETY_LANE/execution/campaign.log" 2>&1
+      - name: Promote every complete and partial record into the durable filing layout
+        if: always()
+        run: |
+          python scripts/society_archive_hosted.py --results "results/society-$SOCIETY_LANE" --dataset "datasets/$SOCIETY_DATASET" --plan experiments/society-001/hosted-plan.json
+      - name: Publish the durable evidence branch
+        if: always()
+        run: |
+          test -f "datasets/$SOCIETY_DATASET/provenance/hashes.sha256"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/society-001-$GITHUB_RUN_ID-$SOCIETY_LANE"
+          git add -- "datasets/$SOCIETY_DATASET"
+          git commit -m "Archive SOCIETY-001 run $GITHUB_RUN_ID lane $SOCIETY_LANE"
+          git push origin "HEAD:refs/heads/evidence/society-001-$GITHUB_RUN_ID-$SOCIETY_LANE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: society-001-${{ github.run_id }}-${{ matrix.lane }}
+          path: |
+            datasets/society-001-${{ github.run_id }}-${{ matrix.lane }}/**
+            results/society-${{ matrix.lane }}/execution/**
+          if-no-files-found: warn
+          retention-days: 7

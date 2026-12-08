@@ -36,12 +36,18 @@ def _decode(text: str) -> dict[str, Any]:
         raise ValueError("action must contain a nonempty string field named action")
     # A finite JSON numeric literal can overflow the Python float decoder.
     def finite(item: Any) -> None:
-        if isinstance(item, float):
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError("unpaired Unicode surrogate in JSON string") from exc
+        elif isinstance(item, float):
             import math
             if not math.isfinite(item):
                 raise ValueError("non-finite JSON number")
         elif isinstance(item, dict):
-            for child in item.values():
+            for key, child in item.items():
+                finite(key)
                 finite(child)
         elif isinstance(item, list):
             for child in item:
@@ -64,7 +70,11 @@ def parse_action(raw: str, *, allow_fenced: bool = True) -> dict[str, Any]:
     if not isinstance(raw, str):
         result["error"] = "response is not text"
         return result
-    encoded = raw.encode("utf-8")
+    try:
+        encoded = raw.encode("utf-8")
+    except UnicodeEncodeError:
+        result["error"] = "response contains unpaired Unicode surrogate"
+        return result
     result["raw_sha256"] = hashlib.sha256(encoded).hexdigest()
     if len(encoded) > MAX_REPLY_BYTES:
         result["error"] = "response exceeds syntax byte budget"

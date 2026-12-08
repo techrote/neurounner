@@ -430,7 +430,7 @@ class ResidentLlamaAdapter:
                             "temperature": temperature, "top_p": top_p,
                             "cache_prompt": self.cache_prompt, "grammar_constrained": self.json_schema is not None},
                 "raw_text": "", "finish_reason": "error", "error": None,
-                "generation_requested": False, "model_output_received": False,
+                "generation_requested": False, "model_output_received": False, "model_generated": False,
                 "prompt_tokens": None, "completion_tokens": 0,
                 "queue_seconds": acquired - entered,
                 "call_index": call_index,
@@ -472,6 +472,7 @@ class ResidentLlamaAdapter:
                     raise InferenceError("native response lacks text content")
                 record["raw_text"] = content
                 record["model_output_received"] = True
+                record["model_generated"] = True
                 record["completion_tokens"] = int(response.get("tokens_predicted", 0))
                 record["tokens_evaluated"] = response.get("tokens_evaluated")
                 record["tokens_cached"] = response.get("tokens_cached")

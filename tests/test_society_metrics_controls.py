@@ -171,10 +171,19 @@ class ControlTests(unittest.TestCase):
 
     def test_needs_use_owned_food_or_local_gather(self):
         observation = self.observation()
-        observation["agent"]["needs"]["hunger"] = 5
-        self.assertEqual(choose_action(observation), {"action": "consume", "resource": "food", "amount": 1})
+        observation["agent"]["needs"]["hunger"] = 6
+        self.assertEqual(choose_action(observation), {"action": "consume", "resource": "food", "amount": 2})
         observation["agent"]["inventory"]["food"] = 0
         self.assertEqual(choose_action(observation), {"action": "gather", "resource": "food", "amount": 3})
+
+    def test_batch_consumption_never_exceeds_owned_inventory_or_limit(self):
+        observation = self.observation()
+        observation["agent"]["needs"]["hunger"] = 7
+        observation["agent"]["inventory"]["food"] = 1
+        self.assertEqual(choose_action(observation), {"action": "consume", "resource": "food", "amount": 1})
+        observation["agent"]["inventory"]["food"] = 3
+        observation["limits"]["max_transfer"] = 2
+        self.assertEqual(choose_action(observation), {"action": "consume", "resource": "food", "amount": 2})
 
     def test_invisible_resources_and_agents_not_invented(self):
         observation = self.observation()

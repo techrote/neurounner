@@ -17,6 +17,10 @@ def emit(value):
 def _adapter(args, *, model=None, log_dir=None, settings=None):
     from .inference import ResidentLlamaAdapter
     settings = settings or {}
+    schema = settings.get("json_schema")
+    if schema is None and getattr(args, "shape_json", False):
+        from .schema import action_json_schema
+        schema = action_json_schema()
     return ResidentLlamaAdapter(
         model or args.model, cache_dir=args.cache_dir,
         log_dir=log_dir or Path(args.out).parent / "runtime-logs" / args.run_id,
@@ -25,7 +29,7 @@ def _adapter(args, *, model=None, log_dir=None, settings=None):
         slots=settings.get("slots", 1),
         cache_prompt=settings.get("cache_prompt", args.cache_prompt),
         timeout_seconds=settings.get("timeout_seconds", 120),
-        json_schema=settings.get("json_schema"),
+        json_schema=schema,
     )
 
 
@@ -163,6 +167,7 @@ def parser():
     run.add_argument("--continue-from", help="verified complete parent run; creates a separate linked continuation")
     run.add_argument("--wall-budget-seconds", type=float)
     run.add_argument("--stop-when-all-incapacitated", action="store_true")
+    run.add_argument("--shape-json", action="store_true", help="explicit static JSON shape grammar; does not validate world semantics")
     run.set_defaults(func=command_run)
     campaign = commands.add_parser("campaign", help="run an explicit predeclared campaign plan")
     campaign.add_argument("--plan", required=True)

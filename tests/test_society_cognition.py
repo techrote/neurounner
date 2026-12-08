@@ -142,12 +142,14 @@ class ParserTests(unittest.TestCase):
                     '{"action":"wait"}{"action":"move"}',
                     'I suggest {"action":"wait"}', '{"action":"wait",}',
                     '[{"action":"wait"}]', '{"action":"wait","action":"move"}',
-                    '{"action":"say","value":NaN}', '{"action":"say","value":1e999}'):
+                    '{"action":"say","value":NaN}', '{"action":"say","value":1e999}',
+                    '{"action":"say","text":"\\ud800"}'):
             with self.subTest(raw=raw):
                 self.assertIsNone(parse_action(raw)["action"])
 
     def test_bounded_untrusted_text_and_nesting(self):
         self.assertIsNone(parse_action("x" * 20_000)["action"])
+        self.assertIsNone(parse_action(chr(0xD800))["action"])
         self.assertIsNone(parse_action('{"action":"say","x":' + "[" * 2000 + "0" + "]" * 2000 + "}")["action"])
 
 

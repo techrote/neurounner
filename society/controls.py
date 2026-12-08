@@ -13,7 +13,7 @@ import math
 import random
 from typing import Any
 
-CONTROL_VERSION = "selected-observation-memory-v2"
+CONTROL_VERSION = "selected-observation-memory-v3-batched-consumption"
 POLICIES = ("wait", "random", "cooperative", "selfish")
 CONTROL_PROVENANCE = {
     "source_kind": "scripted_control",
@@ -187,10 +187,17 @@ def choose_action(observation: dict, policy: str = "cooperative", seed: int = 0,
                          ("water", "thirst", thirst_threshold, _number(limits.get("water_restore"), 4))),
                         key=lambda row: -_number(needs.get(row[1])) / max(1, row[2]))
     for resource, need, threshold, restore in need_order:
-        if _number(needs.get(need)) >= restore:
+        # Save action budget through bounded batch consumption before the
+        # public damage threshold. This is an authored scheduling heuristic,
+        # not inferred model planning. It cannot exceed owned inventory.
+        consume_trigger = min(2 * restore, max(1, threshold - 1))
+        if _number(needs.get(need)) >= consume_trigger:
             for action in actions:
                 if action["action"] == "consume" and action["resource"] == resource:
-                    return action
+                    amount = min(int(_number(limits.get("max_transfer"), 3)),
+                                 int(_number(inventory.get(resource))),
+                                 max(1, math.ceil(_number(needs.get(need)) / max(1, restore))))
+                    return {**action, "amount": amount}
     # Prioritise missing supplies before damage; known locations and the current
     # view have authority as observations, not guaranteed current remote truth.
     for resource, need, threshold, restore in need_order:
