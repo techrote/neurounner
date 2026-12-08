@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from society.metrics import compute_metrics, ratio
 import society.metrics as metrics_module
+from society.interface_metrics import CONTROL_SCOPES, interface_audit, native_termination
+import society.interface_metrics as interface_module
 from society.records import digest, file_digest, iter_records, read_json, verify_chain, verify_hash_inventory, write_json
 
 
@@ -171,7 +173,9 @@ def outcome(state):
 
 
 def round_timeline(events):
-    by_round = defaultdict(lambda: {"model_attempts": 0, "native_outputs": 0, "accepted": 0, "rejections": Counter(), "environment_effects": []})
+    by_round = defaultdict(lambda: {"model_attempts": 0, "native_outputs": 0, "accepted": 0,
+                                   "scripted_attempts": 0, "scripted_accepted": 0,
+                                   "rejections": Counter(), "environment_effects": []})
     for event in events:
         tick = event.get("tick")
         row = by_round[tick]
@@ -181,6 +185,9 @@ def round_timeline(events):
             row["accepted"] += (event.get("validation") or {}).get("accepted") is True
             if not (event.get("validation") or {}).get("accepted"):
                 row["rejections"][(event.get("validation") or {}).get("reason", "unrecorded")] += 1
+        elif event.get("source_kind") == "scripted_control":
+            row["scripted_attempts"] += 1
+            row["scripted_accepted"] += (event.get("validation") or {}).get("accepted") is True
         elif event.get("source_kind") == "environment":
             row["environment_effects"].extend((event.get("validation") or {}).get("effects", []))
         if isinstance(event.get("state_after"), dict):
@@ -190,12 +197,94 @@ def round_timeline(events):
             for key, value in sorted(by_round.items(), key=lambda item: (-1 if item[0] is None else item[0]))]
 
 
-def profile(row):
+def cognitive_profile(row):
     if row.get("memory_disabled"):
         return str(row.get("configuration")) + "_memory_disabled"
     if row.get("identity_neutral"):
         return str(row.get("configuration")) + "_identity_neutral"
     return row.get("configuration")
+
+
+def profile(row):
+    policy = row.get("control_policy", row.get("control"))
+    value = "scripted_control:" + policy if policy else cognitive_profile(row)
+    interface = row.get("action_interface", "direct_v1")
+    return str(value) + " / " + interface if interface != "direct_v1" else value
+
+
+def declaration_checks(metadata, declared, plan, plan_file_sha256):
+    """Model runtime is inapplicable to explicit authored control cohorts."""
+    control = declared.get("control")
+    expected_source = "scripted_control" if control is not None else "model"
+    actual = {
+        "model": (metadata.get("model") or {}).get("model_id"),
+        "configuration": metadata.get("configuration"), "memory_disabled": metadata.get("memory_disabled", False),
+        "identity_neutral": metadata.get("identity_neutral", False), "scenario": metadata.get("scenario_id"),
+        "population": metadata.get("population"), "seed": metadata.get("seed"), "rounds": metadata.get("rounds"),
+        "action_interface": metadata.get("action_interface", "direct_v1"),
+        "source_kind": metadata.get("source_kind"), "control_policy": metadata.get("control_policy"),
+        "control_action_scope": metadata.get("control_action_scope"),
+        "stop_when_all_incapacitated": metadata.get("stop_when_all_incapacitated", False),
+    }
+    expected = {k: declared.get(k, False if k in ("memory_disabled", "identity_neutral", "stop_when_all_incapacitated") else None)
+                for k in actual}
+    expected.update(action_interface=declared.get("action_interface", plan.get("action_interface", "direct_v1")),
+                    source_kind=expected_source, control_policy=control,
+                    control_action_scope=CONTROL_SCOPES.get(control))
+    drift = {k: {"declared": expected[k], "actual": value}
+             for k, value in actual.items() if value != expected[k]}
+    if metadata.get("plan_id") != plan.get("plan_id") or metadata.get("plan_sha256") != plan_file_sha256:
+        drift["plan_binding"] = {"declared_id": plan.get("plan_id"), "actual_id": metadata.get("plan_id"),
+                                 "declared_file_sha256": plan_file_sha256, "actual_sha256": metadata.get("plan_sha256")}
+    for section in ("generation", "cognition", "runtime"):
+        if section == "runtime" and expected_source == "scripted_control":
+            continue
+        settings = {**plan.get(section, {}), **declared.get(section, {})}
+        observed = (metadata.get(section) or {}) if section != "runtime" else (metadata.get("model") or {})
+        for key, value in settings.items():
+            observed_key = "context_tokens_per_slot" if section == "runtime" and key == "context" else key
+            if section == "cognition" and key == "max_prompt_tokens" and expected_source == "scripted_control":
+                value = None  # Controls receive the declared character-bounded projection without a native tokenizer.
+            if observed.get(observed_key) != value:
+                drift[section + "." + key] = {"declared": value, "actual": observed.get(observed_key)}
+    if expected_source == "scripted_control" and metadata.get("model") is not None:
+        drift["control_model_identity"] = {"declared": None, "actual": metadata.get("model")}
+    return actual, drift
+
+
+def decision_inputs(events):
+    """Hash nominal prompt/sampling inputs without the intentionally changed grammar."""
+    rows = []
+    for event in events:
+        if event.get("source_kind") != "model":
+            continue
+        request = event.get("request") or {}
+        messages = request.get("messages")
+        keys = ("seed", "temperature", "top_p", "max_tokens")
+        complete = isinstance(messages, list) and bool(messages) and all(k in request for k in keys)
+        rows.append({"event_index": event.get("event_index"), "round": event.get("tick"),
+                     "actor_id": event.get("actor_id"), "complete_request": complete,
+                     "request_without_grammar_sha256": digest({"messages": messages, **{k: request.get(k) for k in keys}}) if complete else None,
+                     "observation_sha256": digest(event["observation"]) if isinstance(event.get("observation"), dict) else None,
+                     "native_output_received": (event.get("generation") or {}).get("model_output_received")})
+    return rows
+
+
+def paired_input_check(left, right):
+    """Same prompt construction need not mean equal prompts after worlds diverge."""
+    pairs = list(zip(left.get("decision_inputs", []), right.get("decision_inputs", [])))
+    aligned = [(a, b) for a, b in pairs if a["actor_id"] == b["actor_id"] and a["round"] == b["round"]]
+    measured = [(a, b) for a, b in aligned if a["complete_request"] and b["complete_request"]]
+    exact = [(a, b) for a, b in measured if a["request_without_grammar_sha256"] == b["request_without_grammar_sha256"]]
+    different = [(a, b) for a, b in measured if a["request_without_grammar_sha256"] != b["request_without_grammar_sha256"]]
+    return {"paired_ordinal_requests": len(pairs), "same_actor_and_round": ratio(len(aligned), len(pairs)),
+            "complete_request_pair_coverage": ratio(len(measured), len(aligned)),
+            "exact_prompt_and_sampling_agreement": ratio(len(exact), len(measured)),
+            "first_pair_exact": (pairs[0][0]["request_without_grammar_sha256"] == pairs[0][1]["request_without_grammar_sha256"])
+                if pairs and pairs[0] in measured else None,
+            "first_different_pair": {"left": different[0][0], "right": different[0][1]} if different else None,
+            "intentional_grammar_override_excluded": True,
+            "interpretation": "Exact archived messages and sampling inputs are compared by actor/round. Later prompts may differ because earlier choices changed the world. This check does not equate those later decision states."}
 
 
 def summarize_run(path, declared, plan, plan_file_sha256, verify=True):
@@ -216,26 +305,8 @@ def summarize_run(path, declared, plan, plan_file_sha256, verify=True):
             verification = {"verified": False, "replayed": False, "requested": True,
                             "error": type(exc).__name__ + ": " + str(exc)}
     metrics = compute_metrics(events, initial, final, metadata)
-    actual = {
-        "model": (metadata.get("model") or {}).get("model_id"),
-        "configuration": metadata.get("configuration"), "memory_disabled": metadata.get("memory_disabled", False),
-        "identity_neutral": metadata.get("identity_neutral", False), "scenario": metadata.get("scenario_id"),
-        "population": metadata.get("population"), "seed": metadata.get("seed"), "rounds": metadata.get("rounds"),
-    }
-    drift = {k: {"declared": declared.get(k, False if k in ("memory_disabled", "identity_neutral") else None),
-                 "actual": value} for k, value in actual.items()
-             if value != declared.get(k, False if k in ("memory_disabled", "identity_neutral") else None)}
-    if metadata.get("plan_id") != plan.get("plan_id") or metadata.get("plan_sha256") != plan_file_sha256:
-        drift["plan_binding"] = {"declared_id": plan.get("plan_id"), "actual_id": metadata.get("plan_id"),
-                                 "declared_file_sha256": plan_file_sha256, "actual_sha256": metadata.get("plan_sha256")}
-    for section in ("generation", "cognition", "runtime"):
-        expected = {**plan.get(section, {}), **declared.get(section, {})}
-        observed = metadata.get(section, {}) if section != "runtime" else metadata.get("model", {})
-        for key, value in expected.items():
-            observed_key = "context_tokens_per_slot" if section == "runtime" and key == "context" else key
-            if observed.get(observed_key) != value:
-                drift[section + "." + key] = {"declared": value, "actual": observed.get(observed_key)}
-    rows = [e for e in events if e.get("source_kind") == "model"]
+    actual, drift = declaration_checks(metadata, declared, plan, plan_file_sha256)
+    rows = [e for e in events if e.get("source_kind") in ("model", "scripted_control")]
     rejected = Counter((e.get("validation") or {}).get("reason", "unrecorded")
                        for e in rows if not (e.get("validation") or {}).get("accepted"))
     threshold = plan.get("memory_manipulation_gate", {}).get("minimum_fraction_with_at_least_one_selected_memory", 0.8)
@@ -251,6 +322,9 @@ def summarize_run(path, declared, plan, plan_file_sha256, verify=True):
         "final_observed_world_round": final.get("round"), "planned_rounds": declared.get("rounds"),
         "terminal_or_censoring_reason": status.get("termination_reason", status.get("failure")),
         "final_outcome": outcome(final), "metrics": metrics, "memory_gate": gate,
+        "interface_audit": interface_audit(events, metadata), "native_termination": native_termination(events),
+        "decision_inputs": decision_inputs(events),
+        "declaration_check_scope": "Native runtime applies only to model cohorts; authored controls are explicitly character-bounded without native tokenizer, and their policy/action scope is checked separately.",
         "round_timeline": round_timeline(events),
         "validator_rejection_reasons": dict(sorted(rejected.items())),
         "action_field_mismatch_count": rejected.get("action_field_mismatch", 0),
@@ -264,42 +338,87 @@ def summarize_run(path, declared, plan, plan_file_sha256, verify=True):
     }
 
 
+def _pair_result(left, right, matched_on, comparison_kind, interpretation):
+    sources = [(row.get("actual") or {}).get("source_kind", "model") for row in (left, right)]
+    rates = [row["metrics"]["by_source"][source]["accepted_action_rate"]["value"]
+             for row, source in zip((left, right), sources)]
+    durations = [left["achieved_complete_rounds"], right["achieved_complete_rounds"]]
+    common = min(durations) if all(type(x) is int for x in durations) else None
+    prefix = []
+    for row, source in zip((left, right), sources):
+        selected = [t for t in row["round_timeline"] if common is not None and type(t["round"]) is int and t["round"] < common]
+        accepted_key, attempts_key = ("scripted_accepted", "scripted_attempts") if source == "scripted_control" else ("accepted", "model_attempts")
+        prefix.append(ratio(sum(t.get(accepted_key, 0) for t in selected), sum(t.get(attempts_key, 0) for t in selected)))
+    memory_rows = [row for row in (left, right) if row["memory_gate"]["retrieval_enabled"] and (row.get("actual") or {}).get("source_kind", "model") == "model"]
+    return {
+        "comparison_kind": comparison_kind, "matched_on": matched_on,
+        "left_run": left["run_id"], "right_run": right["run_id"],
+        "left_profile": left["profile"], "right_profile": right["profile"],
+        "left_source_kind": sources[0], "right_source_kind": sources[1],
+        "accepted_fraction_difference_right_minus_left": rates[1] - rates[0] if all(x is not None for x in rates) else None,
+        "endpoint_rounds": durations, "same_achieved_duration": durations[0] == durations[1] if common is not None else None,
+        "common_completed_rounds": common, "common_prefix_acceptance": {"left": prefix[0], "right": prefix[1]},
+        "endpoint_outcomes": {"left": left["final_outcome"], "right": right["final_outcome"]},
+        "memory_exposure_gates_all_passed": all(row["memory_gate"]["passes"] is True for row in memory_rows) if memory_rows else None,
+        "strict_native_termination_diagnostics": {name: row.get("native_termination", {}).get("strict_all_outputs_naturally_stopped_without_failure")
+                                                 for name, row in (("left", left), ("right", right))},
+        "interface_receipts_passed": {name: row.get("interface_audit", {}).get("receipt_checks_passed")
+                                      for name, row in (("left", left), ("right", right))},
+        "paired_request_inputs": paired_input_check(left, right)
+            if comparison_kind == "offered_prompt_with_static_vs_dynamic_grammar" else None,
+        "verification_and_declaration_checks_passed": all(row["verification"].get("verified") is True
+            and row.get("archive_custody_verified") is True and not row["declaration_disagreements"]
+            and row.get("interface_audit", {}).get("receipt_checks_passed", True) is True for row in (left, right)),
+        "interpretation": interpretation,
+    }
+
+
 def matched_comparisons(runs):
-    groups = defaultdict(dict)
+    groups = defaultdict(lambda: defaultdict(list))
+    interface_groups = defaultdict(lambda: defaultdict(list))
     for row in runs:
-        d = row["declared"]
+        d, actual = row["declared"], row.get("actual", {})
+        if actual.get("source_kind", "model") != "model":
+            continue
         key = (d.get("model"), d.get("scenario"), d.get("seed"), d.get("population"), d.get("rounds"))
-        groups[key][row["profile"]] = row
+        interface = actual.get("action_interface", d.get("action_interface", "direct_v1"))
+        cognitive = cognitive_profile(actual) if "configuration" in actual else row["profile"]
+        groups[(key, interface)][cognitive].append(row)
+        interface_groups[(key, cognitive)][interface].append(row)
     pairs = (("minimal", "episodic"), ("episodic", "situated"), ("minimal", "situated"),
              ("situated", "situated_memory_disabled"), ("situated", "situated_identity_neutral"))
     result = []
-    for key, group in sorted(groups.items(), key=lambda item: str(item[0])):
+    def matching(key):
+        return {"model": key[0], "scenario": key[1], "seed": key[2], "population": key[3], "planned_rounds": key[4]}
+    for (key, interface), group in sorted(groups.items(), key=lambda item: str(item[0])):
         for left_name, right_name in pairs:
-            if left_name not in group or right_name not in group:
+            if len(group.get(left_name, [])) != 1 or len(group.get(right_name, [])) != 1:
                 continue
-            left, right = group[left_name], group[right_name]
-            lrate = left["metrics"]["by_source"]["model"]["accepted_action_rate"]["value"]
-            rrate = right["metrics"]["by_source"]["model"]["accepted_action_rate"]["value"]
-            durations = [left["achieved_complete_rounds"], right["achieved_complete_rounds"]]
-            common = min(durations) if all(type(x) is int for x in durations) else None
-            prefix = []
-            for row in (left, right):
-                selected = [t for t in row["round_timeline"] if common is not None and type(t["round"]) is int and t["round"] < common]
-                prefix.append(ratio(sum(t["accepted"] for t in selected), sum(t["model_attempts"] for t in selected)))
-            memory_rows = [row for row in (left, right) if row["memory_gate"]["retrieval_enabled"]]
-            result.append({
-                "matched_on": {"model": key[0], "scenario": key[1], "seed": key[2], "population": key[3], "planned_rounds": key[4]},
-                "left_run": left["run_id"], "right_run": right["run_id"],
-                "left_profile": left_name, "right_profile": right_name,
-                "accepted_fraction_difference_right_minus_left": rrate - lrate if lrate is not None and rrate is not None else None,
-                "endpoint_rounds": durations, "same_achieved_duration": durations[0] == durations[1] if common is not None else None,
-                "common_completed_rounds": common, "common_prefix_acceptance": {"left": prefix[0], "right": prefix[1]},
-                "endpoint_outcomes": {"left": left["final_outcome"], "right": right["final_outcome"]},
-                "memory_exposure_gates_all_passed": all(row["memory_gate"]["passes"] is True for row in memory_rows) if memory_rows else None,
-                "verification_and_declaration_checks_passed": all(row["verification"].get("verified") is True
-                    and row.get("archive_custody_verified") is True and not row["declaration_disagreements"] for row in (left, right)),
-                "interpretation": "Descriptive paired run contrast. Composite profiles differ in multiple supports; ablation removes its declared support. No turn-level independence, p-value or causal adaptation estimate.",
-            })
+            result.append(_pair_result(group[left_name][0], group[right_name][0],
+                {**matching(key), "action_interface": interface}, "cognitive_configuration",
+                "Descriptive paired run contrast. Composite profiles differ in multiple supports; ablation removes its declared support. No turn-level independence, p-value or causal adaptation estimate."))
+    for (key, cognitive), group in sorted(interface_groups.items(), key=lambda item: str(item[0])):
+        left_name, right_name = "physical_advice_v1", "physical_affordances_v1"
+        if len(group.get(left_name, [])) == 1 and len(group.get(right_name, [])) == 1:
+            result.append(_pair_result(group[left_name][0], group[right_name][0],
+                {**matching(key), "cognitive_profile": cognitive}, "offered_prompt_with_static_vs_dynamic_grammar",
+                "Both arms use the complete offered-menu prompt construction; the dynamic arm additionally masks physical output choices. Subsequent observations and menus may diverge with their trajectories. Validity supplied by the mask is authored support; endpoint selection quality remains separate."))
+    return result
+
+
+def physical_reference_comparisons(runs):
+    controls = [r for r in runs if (r.get("actual") or {}).get("control_policy") in CONTROL_SCOPES]
+    models = [r for r in runs if (r.get("actual") or {}).get("source_kind") == "model"
+              and (r.get("actual") or {}).get("action_interface") == "physical_affordances_v1"]
+    result = []
+    fields = ("scenario", "seed", "population", "rounds")
+    for model in models:
+        for control in controls:
+            if not all(model["actual"].get(k) == control["actual"].get(k) for k in fields):
+                continue
+            result.append(_pair_result(control, model, {k: model["actual"].get(k) for k in fields},
+                "narrower_authored_physical_choice_reference",
+                "The authored reference selects only physical menu entries; model grammar also permits four free social branches. These are not identical action spaces. Reference prompts are character-bounded without a native tokenizer. The first-entry control measures an ordering/default reference, not learned planning."))
     return result
 
 
@@ -354,26 +473,30 @@ def analyze(plan_path, roots, verify=True, committed_archives=False, committed_r
                            "error": type(exc).__name__ + ": " + str(exc)})
     model_events = sum(r["source_kinds"].get("model", 0) for r in rows)
     known_native = sum(r["metrics"]["model_generation"].get("model_responses_recorded") or 0 for r in rows)
-    analysis_sources = [Path(__file__), Path(metrics_module.__file__), ROOT / "society/records.py"]
+    analysis_sources = [Path(__file__), Path(metrics_module.__file__), Path(interface_module.__file__), ROOT / "society/records.py"]
     if verify:
         analysis_sources += [ROOT / "society/runner.py", ROOT / "society/world.py", ROOT / "society/parsing.py"]
     if committed_archives:
         analysis_sources.append(ROOT / "scripts/society_verify_committed_dataset.py")
     return {
-        "schema": "society-campaign-analysis-v2", "phase": "exploratory derived analysis", "disposition": "Draft / HOLD",
+        "schema": "society-campaign-analysis-v3", "phase": "exploratory derived analysis", "disposition": "Draft / HOLD",
         "plan_id": plan.get("plan_id"), "plan_file_sha256": file_digest(plan_path), "plan_canonical_sha256": digest(plan),
         "analysis_source_sha256": {p.relative_to(ROOT).as_posix(): file_digest(p) for p in analysis_sources if p.is_file()},
         "model_calls_during_analysis": 0, "independent_unit": "run, never resident, turn, or token",
         "declared_runs": list(declared.values()), "planned_runs": len(declared),
         "maximum_planned_actions": sum(r["population"] * r["rounds"] for r in declared.values()),
+        "maximum_planned_model_actions": sum(r["population"] * r["rounds"] for r in declared.values() if r.get("control") is None),
+        "maximum_planned_authored_control_actions": sum(r["population"] * r["rounds"] for r in declared.values() if r.get("control") is not None),
         "analyzed_runs": len(rows), "missing_run_ids": sorted(set(declared) - set(discovered) - ambiguous),
         "ambiguous_run_ids": sorted(ambiguous),
         "unreadable_runs": failed, "discovery_errors": read_errors,
         "unplanned_discovered_run_ids": sorted(set(discovered) - set(declared)),
         "archive_verification": archives, "runs": rows, "matched_comparisons": matched_comparisons(rows),
+        "physical_reference_comparisons": physical_reference_comparisons(rows),
         "archive_verification_mode": ("pinned_committed_archive_with_derived_cache_omissions" if committed_archives
                                       else "fully_materialized" if verify else "not_performed"),
         "recorded_model_turns": model_events, "explicitly_recorded_native_outputs": known_native,
+        "recorded_authored_control_turns": sum(r["source_kinds"].get("scripted_control", 0) for r in rows),
         "native_output_flag_coverage": ratio(sum(r["memory_gate"]["native_flag_coverage"]["numerator"] for r in rows), model_events),
         "statistical_tests": None, "semantic_retrieval_precision": None,
         "interpretation_limits": [
@@ -382,6 +505,8 @@ def analyze(plan_path, roots, verify=True, committed_archives=False, committed_r
             "Displayed acceptance includes accepted wait; useful action and goal outcomes remain separate.",
             "Two seeds provide descriptive replication, not population-wide significance.",
             "Grammar constrains syntax and fields; it is not a model achievement in free generation.",
+            "Dynamic physical masks additionally supply observed feasibility; physical-only authored references exclude the models' free social branches.",
+            "The strict all-native-outputs-stop diagnostic is derived, not an added preregistered efficacy threshold.",
             "Initial survival is already satisfied; task goals exclude it.",
         ],
     }
@@ -392,31 +517,35 @@ def markdown_report(result):
         return "unmeasured" if not x or x.get("value") is None else str(x["numerator"]) + "/" + str(x["denominator"])
     def cell(value):
         return str(value).replace("|", "\\|").replace("\n", " ")
-    lines = ["# SOCIETY-001 longitudinal campaign analysis", "",
+    lines = ["# SOCIETY-001 campaign analysis", "",
              "**Experimental / Draft / HOLD.** Descriptive independent-run comparisons; no turn-level significance test.", "",
              f"Analyzed {result['analyzed_runs']} of {result['planned_runs']} declared runs. "
              f"Recorded {result['recorded_model_turns']} logical model turns and "
              f"{result['explicitly_recorded_native_outputs']} explicitly flagged native outputs. "
+             f"Authored control turns are separate: {result.get('recorded_authored_control_turns', 0)}. "
              "See output-flag coverage before treating the latter as a complete total.", "",
              f"Source checks: {sum(r['verification'].get('verified') is True for r in result['runs'])}/{result['analyzed_runs']} run replays verified; "
              f"{sum(a.get('verified') is True for a in result['archive_verification'])}/{len(result['archive_verification'])} supplied archive inventories verified. "
              "Failed or unperformed checks remain recorded and prevent qualified comparisons.", "",
              "## Achieved outcomes", "",
-             "| Run | Profile | Rounds achieved / planned | Native / attempts | Parser valid | World accepted | Alive | Task goals | Memory gate | Endpoint reason |",
-             "|---|---|---:|---:|---:|---:|---:|---:|---|---|"]
+             "| Run | Profile / interface | Rounds achieved / planned | Native / actor turns | Parser valid | World accepted | Alive | Task goals | Memory gate | Native stop | Endpoint reason |",
+             "|---|---|---:|---:|---:|---:|---:|---:|---|---|---|"]
     indexed = {r["run_id"]: r for r in result["runs"]}
     for d in result["declared_runs"]:
         r = indexed.get(d["run_id"])
         if r is None:
-            lines.append("| " + cell(d["run_id"]) + " | " + cell(profile(d)) + " | unrecorded | unrecorded | unrecorded | unrecorded | unrecorded | unrecorded | unmeasured | missing or unreadable source |")
+            lines.append("| " + cell(d["run_id"]) + " | " + cell(profile(d)) + " | unrecorded | unrecorded | unrecorded | unrecorded | unrecorded | unrecorded | unmeasured | unmeasured | missing or unreadable source |")
             continue
         m, g, gate = r["metrics"], r["metrics"]["model_generation"], r["memory_gate"]
-        model = m["by_source"]["model"]
-        gate_text = fraction(gate["selected_owned_rate"]) + " / " + str(gate["passes"])
+        source = r["actual"].get("source_kind", "model")
+        source_metrics = m["by_source"].get(source, m["by_source"]["model"])
+        scripted = source == "scripted_control"
+        gate_text = "not native (scripted)" if scripted else fraction(gate["selected_owned_rate"]) + " / " + str(gate["passes"])
+        termination_text = "not native (scripted)" if scripted else fraction(r["native_termination"]["reported_natural_stop_rate"])
         values = [r["run_id"], r["profile"], str(r["achieved_complete_rounds"]) + "/" + str(r["planned_rounds"]),
-                  str(g.get("model_responses_recorded")) + "/" + str(model["attempts"]), fraction(model["raw_validity"]),
-                  fraction(model["accepted_action_rate"]), fraction(r["final_outcome"]["alive"]),
-                  fraction(r["final_outcome"]["task_goals"]), gate_text, r["terminal_or_censoring_reason"]]
+                  str(r["native_termination"]["native_outputs"]) + "/" + str(source_metrics["attempts"]), fraction(source_metrics["raw_validity"]),
+                  fraction(source_metrics["accepted_action_rate"]), fraction(r["final_outcome"]["alive"]),
+                  fraction(r["final_outcome"]["task_goals"]), gate_text, termination_text, r["terminal_or_censoring_reason"]]
         lines.append("| " + " | ".join(cell(v) for v in values) + " |")
     lines += ["", "## Memory exposure and provenance", "",
               "The gate reconstructs each owner's ledger before each action. Historical means memory.tick is strictly less "
@@ -424,6 +553,15 @@ def markdown_report(result):
               "time axes. Exact eligible IDs, selected IDs, ownership checks and selected-historical coverage are in analysis.json.",
               "", "A gate pass means a declared support was delivered often enough. It does not measure recall, semantic "
               "retrieval precision or understanding. Disabled/minimal configurations and empty denominators have no gate score.",
+              "", "## Action interface and termination", "",
+              "Each run declares its action interface and authorship. Menu audits bind the exact observation, complete offered "
+              "list, prompt and effective native grammar to archived receipts. Dynamic physical validity is supplied by the "
+              "authored decoder mask; free social proposals remain independently validated. Physical-only random and first-entry "
+              "controls are narrower references, not fully action-space-matched model substitutes. Live turns, physical-only "
+              "forced waits, menu membership and first-entry selection are reported separately in analysis.json.",
+              "", "Native stop fractions condition on explicit received outputs. Explicit EOS, token caps, unknown finishes "
+              "and accepted unrepaired naturally stopped actions are separate. The strict all-output stop diagnostic is derived "
+              "and does not amend the frozen plan or imply useful behavior. Scripted controls have no native termination score.",
               "", "## Comparisons and limits", "",
               "analysis.json retains paired contrasts within model family, scenario, seed, population and planned duration. "
               "It also reports achieved durations and acceptance over their common completed-round prefix. Endpoint differences "

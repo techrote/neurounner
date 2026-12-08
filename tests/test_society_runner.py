@@ -90,6 +90,48 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "native response"):
                 verify_affordance_record(altered, result["metadata"])
 
+    def test_native_affordance_transport_receipts_must_match_schema_prompt_and_tokens(self):
+        """Authored negative wire fixtures; no native inference is executed."""
+        from society.affordances import build_affordances
+        from society.records import digest
+        from society.runner import verify_affordance_record
+        from society.schema import action_json_schema
+        from society.world import World
+        observation = World.from_scenario('commons', seed=19, population=1).observe('a01')
+        packet = build_affordances(observation)
+        messages = [{'role': 'user', 'content': json.dumps({'offered_physical_actions': packet['menu']})}]
+        for interface in ('physical_affordances_v1', 'physical_advice_v1'):
+            with self.subTest(interface=interface):
+                dynamic = interface == 'physical_affordances_v1'
+                effective = packet['json_schema'] if dynamic else action_json_schema()
+                request = {'messages': copy.deepcopy(messages)}
+                if dynamic:
+                    request['json_schema_override'] = copy.deepcopy(effective)
+                metadata = {'action_interface': interface, 'model': {'json_schema': action_json_schema()}}
+                record = {
+                    'observation': observation, 'affordances': packet, 'request': request,
+                    'generation': {
+                        'backend': 'local_pinned_llama_cpp', 'model_output_received': True,
+                        'request': {'messages': copy.deepcopy(messages), 'effective_json_schema': copy.deepcopy(effective),
+                                    'effective_json_schema_sha256': digest(effective), 'grammar_override_applied': dynamic},
+                        'native_request': {'json_schema': copy.deepcopy(effective), 'prompt': [11, 22, 33]},
+                        'prompt_token_ids': [11, 22, 33],
+                    },
+                }
+                verify_affordance_record(record, metadata)
+                altered = copy.deepcopy(record)
+                altered['generation']['native_request']['json_schema'] = {}
+                with self.assertRaisesRegex(ValueError, 'native transport grammar'):
+                    verify_affordance_record(altered, metadata)
+                altered = copy.deepcopy(record)
+                altered['generation']['request']['messages'] = [{'role': 'user', 'content': 'Different input'}]
+                with self.assertRaisesRegex(ValueError, 'native response prompt messages'):
+                    verify_affordance_record(altered, metadata)
+                altered = copy.deepcopy(record)
+                altered['generation']['native_request']['prompt'] = [11, 22, 99]
+                with self.assertRaisesRegex(ValueError, 'native transport prompt tokens'):
+                    verify_affordance_record(altered, metadata)
+
     def test_physical_menu_control_is_deterministic_and_explicitly_authored(self):
         with tempfile.TemporaryDirectory() as temp:
             results = []

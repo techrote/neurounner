@@ -13,7 +13,7 @@ from typing import Any
 
 from .parsing import parse_action
 from .records import digest, verify_chain, write_json
-from .runner import generation_error_text, verify_affordance_record
+from .runner import generation_error_text, verify_affordance_record, verify_resident_record
 from .world import World
 
 
@@ -230,6 +230,7 @@ def recover_run_checkpoint(run_dir: str | Path, out_checkpoint: str | Path | Non
                 if world.observe(event['actor_id']) != event['observation']:
                     raise RecoveryError(f'observation mismatch at event {index}')
                 verify_affordance_record(event, metadata)
+                verify_resident_record(event, metadata)
                 raw = event['generation'].get('raw_text', '')
                 parsed = parse_action(raw)
                 if event['generation'].get('error'):

@@ -1,4 +1,4 @@
-# Read-only longitudinal analysis
+# Read-only society campaign analysis
 
 `scripts/society_analyze_campaign.py` joins a frozen plan to independently
 archived runs. It creates a fresh `analysis.json` and `report.md`; it never
@@ -122,3 +122,53 @@ despite a repaired worktree, and tampered/unlisted materialized bytes. A real
 longitudinal archive at commit `4251c2b16c2ea39d9bcbc5f316c59a59ab889918`
 passed the combined check with 29 materialized files and its viewer resolved
 from the pinned object. That check did not generate or change evidence.
+
+## Affordance and authored-reference analysis, version 3
+
+The analysis also accepts `experiments/society-001/affordance-plan.json`.
+Version 3 checks the declared action interface, source kind, control policy,
+control action scope and stop rule in addition to the existing plan, model,
+sampling and cognition checks. Native runtime/tokenizer settings apply to
+model cohorts. Authored controls have no native runtime and use the declared
+character-bounded prompt projection; that limitation is recorded, not treated
+as hidden model equivalence. Their actor turns are counted separately from
+native requests and outputs.
+
+`society/interface_metrics.py` audits each archived offered menu, the exact
+prompt, observation hash, menu/schema hash, retrieval receipt, requested
+override and effective native grammar receipt. Pinned native backends also
+bind that receipt to the actual transport's schema, messages and prompt token
+IDs. Full run replay separately
+recomputes the menu from the owned observation. The audit reports physical
+versus social proposals, physical-menu membership, acceptance during live
+versus incapacitated turns, and first-entry selection among live turns with
+more than one physical option. Multiple options can differ only in amount;
+this count does not itself establish a meaningful strategic choice. An
+incapacitated actor's single physical wait option does **not** force the model
+to wait: the grammar still allows the four typed social branches.
+
+The dynamic mask supplies physical feasibility. Its acceptance rate cannot
+be interpreted as learned physical reasoning. The advice-only and dynamic
+cohorts share the offered-menu prompt construction, with static versus dynamic
+grammar as the intended intervention; their later prompts and menus can differ
+as their histories diverge. The paired analysis hashes exact archived messages
+and sampling inputs, excluding the deliberately changed grammar, and records
+the first differing aligned request. Uniform physical-menu and first-entry controls
+exclude the models' free social proposal branches, so the script labels these
+as narrower authored physical-choice references. It never silently merges
+these policies or interfaces into one situated profile.
+
+The native termination audit conditions on explicit received model outputs.
+It reports natural-stop flags, explicit EOS, token caps, unknown finishes and
+accepted unrepaired naturally stopped actions separately. A strict diagnostic
+asks whether every logical model turn produced a naturally stopped output
+without a generation error. This diagnostic is **derived**, not an efficacy
+threshold added to the frozen plan. It does not confer behavioral competence;
+controls and empty/unknown native denominators receive no pass.
+
+The suite now contains 26 focused tests across campaign and interface audits.
+A read-only check of the first four completed affordance archives verified
+all 756 actor-turn menu/prompt/grammar/scope receipts: 76 native outputs and
+680 authored control turns. All four complete committed archives passed their
+inventories with compiled files resolved from pinned Git objects. These are
+development checks of actual archived records, not additional inference.

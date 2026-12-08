@@ -136,3 +136,33 @@ This prior is not hidden access to real resource counts, and memories can be
 stale. The prior and material-allocation tie-break are control scaffolding, not
 model emergent coordination. Earlier memoryless control evidence remains a
 distinct source-versioned baseline.
+
+## Inspecting physical affordance conditions
+
+The viewer identifies `direct_v1`, `physical_advice_v1` and
+`physical_affordances_v1` in the run metadata and comparison rows. A visible
+notice explains whether a complete physical menu was offered as advice or
+also enforced through the decoder. Authored physical references display their
+policy and narrower action scope. The decision view exposes the exact menu,
+chosen object, provenance, effective grammar and explicit native-output/stop
+flags alongside the original generation. Menu row numbers are observer labels;
+they were never used to convert an index into a model action.
+
+![Real LFM decision with explicit authored feasibility disclosure](assets/society-affordance-decision.png)
+
+This screenshot is a real archived LFM minimal-context decision from
+`aff-v1-lfm-commons-minimal-104729`, not a synthetic demonstration. Its 60/60
+accepted actions include eight waits after individual incapacitation. The
+run ended with all four residents incapacitated at round 15 and zero completed
+task goals; perfect menu-constrained acceptance does not establish planning.
+The first-entry authored reference is separately available in the tested
+two-run replay bundle.
+
+The updated viewer passed its six loader/custody tests and JavaScript syntax
+check. A headless Firefox 153 smoke test loaded both real runs, inspected the
+native physical-menu panel, switched to the authored control, confirmed
+interface labels in the comparison, and checked a 390-pixel mobile viewport.
+It observed no JavaScript errors or horizontal document overflow. The viewer
+made no model calls or external requests. Earlier browser-cache absence was
+resolved by downloading a reproducible browser executable to temporary storage;
+no experimental record changed.

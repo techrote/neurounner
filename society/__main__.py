@@ -21,6 +21,25 @@ def _adapter(args, *, model=None, log_dir=None, settings=None):
     if schema is None and getattr(args, "shape_json", False):
         from .schema import action_json_schema
         schema = action_json_schema()
+    if (model or getattr(args, "model", None)) == "mixed":
+        from .residents import ResidentPoolAdapter
+        routes = settings.get("routes")
+        if routes is None and getattr(args, "routes", None):
+            routes = read_json(args.routes)
+        if settings.get("slots", 1) != 1 or settings.get("cache_prompt", args.cache_prompt):
+            raise ValueError("mixed resident pools require one slot per worker and prompt caching disabled")
+        return ResidentPoolAdapter(
+            routes, cache_dir=args.cache_dir,
+            log_dir=log_dir or Path(args.out).parent / "runtime-logs" / args.run_id,
+            threads=settings.get("threads", args.threads),
+            context=settings.get("context", args.context) or 2048,
+            timeout_seconds=settings.get("timeout_seconds", 120),
+            startup_timeout_seconds=settings.get("startup_timeout_seconds", 120),
+            json_schema=schema, batch_size=settings.get("batch_size", 128),
+            ubatch_size=settings.get("ubatch_size", 128),
+        )
+    if settings.get("routes") is not None or getattr(args, "routes", None):
+        raise ValueError("explicit resident routes require --model mixed")
     return ResidentLlamaAdapter(
         model or args.model, cache_dir=args.cache_dir,
         log_dir=log_dir or Path(args.out).parent / "runtime-logs" / args.run_id,
@@ -173,7 +192,8 @@ def parser():
     run.add_argument("--out", required=True)
     run.add_argument("--run-id", required=True)
     mode = run.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--model", choices=("lfm", "sprocket"))
+    mode.add_argument("--model", choices=("lfm", "sprocket", "mixed"))
+    run.add_argument("--routes", help="JSON object mapping every actor ID to pinned lfm or sprocket; --model mixed only")
     mode.add_argument("--control", choices=("wait", "random", "cooperative", "selfish", "menu_random", "menu_first"))
     run.add_argument("--scenario", default="commons", choices=("commons", "crossroads", "storm"))
     run.add_argument("--seed", type=int, default=104729)
@@ -203,7 +223,7 @@ def parser():
     campaign.add_argument("--plan", required=True)
     campaign.add_argument("--out", required=True)
     campaign.add_argument("--only", help="comma-separated predeclared run IDs")
-    campaign.add_argument("--lane", choices=("lfm", "sprocket", "controls"))
+    campaign.add_argument("--lane", choices=("lfm", "sprocket", "mixed", "controls"))
     campaign.add_argument("--group", help="execute only this predeclared plan group")
     campaign.add_argument("--dry-run", action="store_true")
     campaign.add_argument("--skip-verified-complete", action="store_true")

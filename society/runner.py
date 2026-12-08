@@ -83,6 +83,64 @@ def verify_affordance_record(record: dict, metadata: dict) -> None:
                 or receipt.get("grammar_override_applied") is not (requested_schema is not None)
                 or receipt.get("effective_json_schema_sha256") != (digest(effective) if effective is not None else None)):
             raise ValueError("native response is not bound to the requested affordance grammar")
+        if generation.get("backend") == "local_pinned_llama_cpp":
+            if receipt.get("messages") != messages:
+                raise ValueError("native response prompt messages differ from the archived request")
+            native = generation.get("native_request")
+            if not isinstance(native, dict) or native.get("json_schema") != effective:
+                raise ValueError("native transport grammar differs from the declared effective grammar")
+            if "prompt_token_ids" in generation and native.get("prompt") != generation["prompt_token_ids"]:
+                raise ValueError("native transport prompt tokens differ from the measured template tokens")
+
+
+def verify_resident_record(record: dict, metadata: dict) -> None:
+    """Bind a mixed-pool reply to its declared actor, exact prompt and pinned worker."""
+    model = metadata.get("model") or {}
+    generation = record.get("generation") or {}
+    receipt = generation.get("resident_route")
+    if model.get("backend") != "local_pinned_llama_cpp_pool":
+        if receipt is not None:
+            raise ValueError("undeclared resident-pool route")
+        return
+    routes = model.get("routes", {})
+    families = set(routes.values())
+    if (model.get("routes_sha256") != digest(routes)
+            or model.get("resident_count") != len(families)
+            or model.get("logical_resident_count") != metadata["population"]
+            or len(routes) != metadata["population"]
+            or model.get("started_process_count") != len(families)
+            or model.get("qualified_worker_count") != len(families)
+            or model.get("resident_processes") != len(families)):
+        raise ValueError("mixed-pool header route identity differs")
+    if receipt is None:
+        if generation.get("model_output_received"):
+            raise ValueError("mixed-pool native output lacks a route receipt")
+        return  # A retained preflight/raised-call failure is not a native reply.
+    actor = record["actor_id"]
+    messages = record["request"]["messages"]
+    expected = {"actor_id": actor, "family": routes.get(actor),
+                "routes_sha256": digest(routes), "messages_sha256": digest(messages),
+                "declared_resident_count": len(families),
+                "logical_resident_count": metadata["population"],
+                "scheduling": "globally_serial", "fallback_used": False}
+    if any(receipt.get(key) != value for key, value in expected.items()) or expected["family"] is None:
+        raise ValueError("resident route differs from actor, exact prompt or declared route")
+    try:
+        prompt_actor = json.loads(messages[-1]["content"])["current_observation"]["agent"]["id"]
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise ValueError("mixed resident prompt lacks its acting identity") from exc
+    if prompt_actor != actor:
+        raise ValueError("mixed resident prompt belongs to another actor")
+    worker = model.get("family_workers", {}).get(expected["family"], {})
+    if generation.get("model") != worker.get("model"):
+        raise ValueError("mixed resident output model differs from its pinned worker")
+    if generation.get("backend") == "local_pinned_llama_cpp":
+        runtime = {key: worker.get("runtime", {}).get(key) for key in
+                   ("tag", "commit", "archive_sha256", "executable_sha256", "version")}
+        if generation.get("runtime") != runtime:
+            raise ValueError("mixed resident output runtime differs from its pinned worker")
+    if generation.get("model_output_received") and generation.get("request", {}).get("messages") != messages:
+        raise ValueError("mixed resident native transport messages differ")
 
 
 def run_experiment(
@@ -156,7 +214,7 @@ def run_experiment(
                       "semantic_repair": False, "fenced_json_repair": True},
         "scheduler": {"type": "serial_seeded_round_permutation", "logical_agents": population,
                       "simultaneous_model_executions": 1 if adapter else 0,
-                      "model_instances": 1 if adapter else 0,
+                      "model_instances": getattr(adapter, "resident_count", 1) if adapter else 0,
                       "world_updates": "serial_authoritative"},
         "initial_checkpoint": copy.deepcopy(initial_checkpoint), "parent_run": parent_run,
         "stop_when_all_incapacitated": stop_when_all_incapacitated,
@@ -180,6 +238,8 @@ def run_experiment(
     metadata["rounds_semantics"] = "environment transitions, completing an initial partial round if present"
     if len(world.agent_ids) != population:
         raise ValueError("checkpoint population differs from requested population")
+    if adapter is not None and hasattr(adapter, "routes") and set(adapter.routes) != set(world.agent_ids):
+        raise ValueError("resident routes must cover exactly the world actor IDs")
     write_json(output / "run.json", metadata, exclusive=True)
     initial = world.snapshot()
     write_json(output / "initial_state.json", initial, exclusive=True)
@@ -380,6 +440,7 @@ def verify_run(path: str | Path, *, replay: bool = True) -> dict:
             if observed != record["observation"]:
                 raise ValueError(f"observation mismatch at event {record['event_index']}")
             verify_affordance_record(record, metadata)
+            verify_resident_record(record, metadata)
             raw = record["generation"].get("raw_text", "")
             parsed = parse_action(raw)
             if record["generation"].get("error"):

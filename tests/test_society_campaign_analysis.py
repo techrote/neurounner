@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from scripts.society_analyze_campaign import (analyze, markdown_report,
-                                             matched_comparisons, memory_gate,
+                                             declaration_checks, decision_inputs, matched_comparisons, memory_gate, paired_input_check, profile,
                                              verify_committed_cache)
 from society.records import digest
 
@@ -87,6 +87,57 @@ class MemoryGateTests(unittest.TestCase):
 
 
 class CampaignTests(unittest.TestCase):
+    def test_interface_pair_checks_actual_prompts_before_trajectory_divergence(self):
+        request = {"messages": [{"role": "user", "content": "same initial observed world"}],
+                   "seed": 10, "temperature": .7, "top_p": .95, "max_tokens": 96}
+        first = {"source_kind": "model", "event_index": 1, "tick": 0, "actor_id": "a01", "request": request}
+        left = [first, {**copy.deepcopy(first), "event_index": 2, "actor_id": "a02"}]
+        right = copy.deepcopy(left)
+        right[0]["request"]["json_schema_override"] = {"intentionally_changed": True}
+        right[1]["request"]["messages"][0]["content"] = "observed world after a different action"
+        result = paired_input_check({"decision_inputs": decision_inputs(left)}, {"decision_inputs": decision_inputs(right)})
+        self.assertTrue(result["first_pair_exact"])
+        self.assertEqual(result["exact_prompt_and_sampling_agreement"]["value"], .5)
+        self.assertEqual(result["first_different_pair"]["right"]["event_index"], 2)
+
+    def test_control_declaration_has_no_native_runtime_and_keeps_scope(self):
+        plan = {"plan_id": "synthetic-plan", "action_interface": "physical_affordances_v1",
+                "runtime": {"context": 4096}, "cognition": {"max_prompt_tokens": 3072}}
+        declared = {"control": "menu_first", "configuration": "situated"}
+        metadata = {"plan_id": plan["plan_id"], "plan_sha256": "file-hash", "source_kind": "scripted_control",
+                    "model": None, "control_policy": "menu_first", "configuration": "situated",
+                    "action_interface": "physical_affordances_v1", "cognition": {"max_prompt_tokens": None},
+                    "control_action_scope": "first canonical physical menu entry; free social proposals excluded"}
+        actual, drift = declaration_checks(metadata, declared, plan, "file-hash")
+        self.assertEqual(drift, {})
+        self.assertIn("menu_first", profile(actual))
+        metadata["action_interface"] = "physical_advice_v1"
+        metadata["control_action_scope"] = "all model actions"
+        _, drift = declaration_checks(metadata, declared, plan, "file-hash")
+        self.assertEqual(set(drift), {"action_interface", "control_action_scope"})
+
+    def test_advice_and_dynamic_profiles_cannot_collapse_to_one_configuration(self):
+        declared = {"model": "lfm", "scenario": "commons", "seed": 7, "population": 4, "rounds": 16}
+        base = {"run_id": "advice", "declared": declared,
+                "actual": {**declared, "source_kind": "model", "configuration": "situated", "action_interface": "physical_advice_v1"},
+                "metrics": {"by_source": {"model": {"accepted_action_rate": {"value": .5}}}},
+                "achieved_complete_rounds": 1, "round_timeline": [{"round": 0, "accepted": 2, "model_attempts": 4}],
+                "memory_gate": {"retrieval_enabled": True, "passes": True}, "final_outcome": {},
+                "verification": {"verified": True}, "archive_custody_verified": True, "declaration_disagreements": {},
+                "interface_audit": {"receipt_checks_passed": True}}
+        base["profile"] = profile(base["actual"])
+        dynamic = copy.deepcopy(base)
+        dynamic["run_id"] = "dynamic"
+        dynamic["actual"]["action_interface"] = "physical_affordances_v1"
+        dynamic["profile"] = profile(dynamic["actual"])
+        self.assertNotEqual(base["profile"], dynamic["profile"])
+        pairs = matched_comparisons([base, dynamic])
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual(pairs[0]["comparison_kind"], "offered_prompt_with_static_vs_dynamic_grammar")
+        self.assertEqual(pairs[0]["left_run"], "advice")
+        self.assertEqual(pairs[0]["right_run"], "dynamic")
+        self.assertTrue(pairs[0]["verification_and_declaration_checks_passed"])
+
     def test_committed_mode_cannot_disable_verification(self):
         with self.assertRaises(ValueError):
             analyze("unopened", [], verify=False, committed_archives=True)
