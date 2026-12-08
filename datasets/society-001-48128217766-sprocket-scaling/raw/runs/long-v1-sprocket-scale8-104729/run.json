@@ -1,0 +1,938 @@
+{
+  "checkpoint_policy": {
+    "cadence": "round",
+    "every_event_fsynced": true,
+    "raw_prefix_recovery": "replay hash-verified applied events; retain pending responses separately"
+  },
+  "cognition": {
+    "fenced_json_repair": true,
+    "max_memories": 4,
+    "max_memory_chars": 500,
+    "max_prompt_chars": 18000,
+    "max_prompt_tokens": 1856,
+    "memory_projection": "compact_v1",
+    "prompt_style": "compact_v2",
+    "semantic_repair": false
+  },
+  "configuration": "situated",
+  "control_policy": null,
+  "created_at": "2026-12-08T18:17:39.835409+00:00",
+  "disposition": "Experimental research / Draft / HOLD",
+  "end_round_exclusive": 8,
+  "generation": {
+    "max_tokens": 96,
+    "seed_method": "sha256(run_seed,actor_id,world_turn,attempt=0)",
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "generation_error_encoding": "canonical-json-v1",
+  "identity_neutral": false,
+  "initial_acted_this_round": [],
+  "initial_checkpoint": null,
+  "memory_disabled": false,
+  "model": {
+    "backend": "local_pinned_llama_cpp",
+    "batch_size": 128,
+    "cache_prompt": false,
+    "checkpoint_min_step": null,
+    "context_checkpoints": null,
+    "context_shift": false,
+    "context_tokens_per_slot": 2048,
+    "generation_state_policy": "complete_explicit_prompt_per_request",
+    "grammar_constrained": true,
+    "host": {
+      "cpu_affinity_count": 4,
+      "cpu_count": 4,
+      "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+      "memory_available_bytes": 15455956992,
+      "memory_free_bytes": 14150021120,
+      "memory_shared_bytes": 46104576,
+      "memory_total_bytes": 16760320000,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "python": "3.12.3"
+    },
+    "json_schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "wait"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "move"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "gather"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water",
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "consume"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "give"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water",
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "build"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "say"
+            },
+            "claim": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "value"
+              ],
+              "type": "object"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "promise"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "deadline": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water",
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "resource",
+            "amount",
+            "deadline"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "believe"
+            },
+            "key": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            },
+            "source": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "maxLength": 240,
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "key",
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "title": "Society action shape only; physical validation remains authoritative"
+    },
+    "logical_agents_independent_of_process_count": true,
+    "model": {
+      "artifact": "sprocket-500m-chat-q4_k_m.gguf",
+      "bytes": 310279360,
+      "context_limit_source": "GGUF metadata tied to exact artifact SHA256",
+      "declared_context_limit": 2048,
+      "id": "kandivault/sprocket-500m",
+      "revision": "eb157d4ddddc4619e661d4a2426bb2dd000fc668",
+      "sha256": "edc2ac323a2513fa6f8e3e54adf120243de0f7a6b8cc11b349b3e6ad61494a09"
+    },
+    "model_id": "sprocket",
+    "resident_processes": 1,
+    "runtime": {
+      "actual_runtime_files_verified": true,
+      "archive_sha256": "6ec84fd5ddf5bee393d27384b9b6acb19a35cbac71b0d22b4d73fc727363fcca",
+      "commit": "7894e8b92481a8bb8ffe94f73b656ffe0dd01e10",
+      "executable_sha256": "51af6089e0a19d9e4d9131445a4c5b6cd2de6eeee19cfc4d621221a82b82e35a",
+      "tag": "b11852",
+      "verified_files": [
+        {
+          "bytes": 17864,
+          "file": "llama-server",
+          "sha256": "51af6089e0a19d9e4d9131445a4c5b6cd2de6eeee19cfc4d621221a82b82e35a"
+        },
+        {
+          "bytes": 906024,
+          "file": "libggml-base.so.0.27.0",
+          "sha256": "a14dabbff208b3daad63a7861c1a31b131e6569b52f5ba265ac26d1b1d4e2c21"
+        },
+        {
+          "bytes": 1416480,
+          "file": "libggml-cpu-alderlake.so",
+          "sha256": "1e360d22f49352e9b1f06349553fe15f99cc3f63cd5f540fefe848ef5023ce18"
+        },
+        {
+          "bytes": 1565856,
+          "file": "libggml-cpu-cannonlake.so",
+          "sha256": "dafcef5611e8f2a20bf51db92bb82464e59495318bb277713361d9cb4866e3b6"
+        },
+        {
+          "bytes": 1581944,
+          "file": "libggml-cpu-cascadelake.so",
+          "sha256": "9aa2e2e6c074f4de8537be36c8fd03f57f6be8bd5833de01596476eae9a4a288"
+        },
+        {
+          "bytes": 1577920,
+          "file": "libggml-cpu-cooperlake.so",
+          "sha256": "960b36b9e4259aa09f75b4818ca74c11b0d91c260591805820283d6a0cba6bcf"
+        },
+        {
+          "bytes": 1420576,
+          "file": "libggml-cpu-haswell.so",
+          "sha256": "78c292358908876c992f4f959d9b4004cad3692c06243e5018e43e89f0c18dc0"
+        },
+        {
+          "bytes": 1581944,
+          "file": "libggml-cpu-icelake.so",
+          "sha256": "c593b713f442843bca52c57c958feeb20309902d0cf551454314bd89d3bb0fea"
+        },
+        {
+          "bytes": 1356192,
+          "file": "libggml-cpu-ivybridge.so",
+          "sha256": "ab972fb813fb6123a71c69e9e3dc252d29c6500a369afb728a6d63df365bfcd7"
+        },
+        {
+          "bytes": 1352096,
+          "file": "libggml-cpu-piledriver.so",
+          "sha256": "e751695f8c53e7baad2f3549408b7cc71ad28794b60e6fb6fa7f57f2a3ddc041"
+        },
+        {
+          "bytes": 1351048,
+          "file": "libggml-cpu-sandybridge.so",
+          "sha256": "3d37d612c2d17f7029ecf1b48c08e307c34ad02879ce291a67a27511aded80e7"
+        },
+        {
+          "bytes": 1848344,
+          "file": "libggml-cpu-sapphirerapids.so",
+          "sha256": "435b8b508f26ea8786af5dfdbf346004812e32ef229b2d197af65982a46affed"
+        },
+        {
+          "bytes": 1565856,
+          "file": "libggml-cpu-skylakex.so",
+          "sha256": "be6aa62e7b3ab46fff54fc65f6ede6a69ddc6e972399bbb7b03ac988196ee47d"
+        },
+        {
+          "bytes": 958688,
+          "file": "libggml-cpu-sse42.so",
+          "sha256": "841441a48c4f087e19e1b92d20fb1fa1879d37d37ea36c3c07f1aaf04ff4e989"
+        },
+        {
+          "bytes": 954768,
+          "file": "libggml-cpu-x64.so",
+          "sha256": "2f0c50055d74144782aef520ee2cdc4316f46451be9c8a2661d377df8a0778f2"
+        },
+        {
+          "bytes": 1577920,
+          "file": "libggml-cpu-zen4.so",
+          "sha256": "8aca7ded568b1543720783505c93933d70e7bbe550b4e25062ce0bb96bedaac0"
+        },
+        {
+          "bytes": 319776,
+          "file": "libggml-rpc.so",
+          "sha256": "4b6be3e1f065e93a1641ab8d80c6b01cc4e614a273141144b0271442199f338d"
+        },
+        {
+          "bytes": 51040,
+          "file": "libggml.so.0.27.0",
+          "sha256": "8643a58bb37af6fb153e2ea98b48efa227855725ee51c05f4ca76b9867956463"
+        },
+        {
+          "bytes": 49064,
+          "file": "libllama-batched-bench-impl.so",
+          "sha256": "a69a1abbca090c7ab3fa286adcb9fa51b710730c7950c02796a9a84197ef00c7"
+        },
+        {
+          "bytes": 490560,
+          "file": "libllama-bench-impl.so",
+          "sha256": "e4ca59722bb4c5567fde2d5e07deb2116211e88d6d1afc43deabc5278a575ddb"
+        },
+        {
+          "bytes": 277120,
+          "file": "libllama-cli-impl.so",
+          "sha256": "085ffb43408aac8202d35dcd24e0fb3800e1d952925f862c0de3d6fd2f13bb82"
+        },
+        {
+          "bytes": 6686840,
+          "file": "libllama-common.so.0.7.0",
+          "sha256": "f35b9928e2788d36ac50f174faacd581c3a71dab1f0b11ec8db3626b41191174"
+        },
+        {
+          "bytes": 145168,
+          "file": "libllama-completion-impl.so",
+          "sha256": "0d3d7ae4cdeafbce5d765f9027371506f5205eeb3203553e463035bc4babae23"
+        },
+        {
+          "bytes": 39920,
+          "file": "libllama-fit-params-impl.so",
+          "sha256": "397ce456786d0c161b14dd0ee225378d1f1ff875cbc428d32fda7dcaf15e306b"
+        },
+        {
+          "bytes": 171912,
+          "file": "libllama-perplexity-impl.so",
+          "sha256": "357dc3ef0ebe6fe69b35c965db701452f44cc08a01f77a22c609b4aa96afbca9"
+        },
+        {
+          "bytes": 81840,
+          "file": "libllama-quantize-impl.so",
+          "sha256": "8dd43c1fb15f2e6096237a5cc3aa52694b04978c176f10db28c27d15d6c1adcc"
+        },
+        {
+          "bytes": 7910472,
+          "file": "libllama-server-impl.so",
+          "sha256": "7cd4efdd44f0fb511706c6eb250b49cc122d5842abd2ee507b7be032b8a37843"
+        },
+        {
+          "bytes": 5189296,
+          "file": "libllama.so.0.7.0",
+          "sha256": "bd9679efe68b795d0a642c82ccbcc9274147684095842c0ab63b355c85c0ed8c"
+        },
+        {
+          "bytes": 2034008,
+          "file": "libmtmd.so.0.7.0",
+          "sha256": "a5d8bedef26c2acbfcf460aa71c8235f6afd1cafd9027c94cd3d2912bff880f2"
+        }
+      ],
+      "version": "version: 0.7.0-dev (build 11852, commit 7894e8b92)\nbuilt with GNU 11.4.0 for Linux x86_64"
+    },
+    "scheduling": "shared_sequential",
+    "server_command": [
+      "/home/runner/work/neurounner/neurounner/.cache/neurounner/runtime/b11852/llama-b11852/llama-server",
+      "-m",
+      "/home/runner/work/neurounner/neurounner/.cache/neurounner/models/sprocket-500m-chat-q4_k_m.gguf",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "45459",
+      "--threads",
+      "4",
+      "--threads-batch",
+      "4",
+      "--ctx-size",
+      "2048",
+      "--parallel",
+      "1",
+      "--batch-size",
+      "128",
+      "--ubatch-size",
+      "128",
+      "--gpu-layers",
+      "0",
+      "--offline",
+      "--no-context-shift",
+      "--cache-ram",
+      "0",
+      "--no-cache-idle-slots",
+      "--no-cache-prompt"
+    ],
+    "server_log": "results/sprocket-scaling/runtime-logs/long-v1-sprocket-scale8-104729/sprocket-45459-server.log",
+    "server_props": {
+      "elapsed_seconds": 0.00042770399998914854,
+      "method": "GET",
+      "path": "/props",
+      "raw_response_body": "{\"default_generation_settings\":{\"params\":{\"seed\":4294967295,\"temperature\":0.800000011920929,\"dynatemp_range\":0.0,\"dynatemp_exponent\":1.0,\"top_k\":40,\"top_p\":0.949999988079071,\"min_p\":0.05000000074505806,\"top_n_sigma\":-1.0,\"xtc_probability\":0.0,\"xtc_threshold\":0.10000000149011612,\"typical_p\":1.0,\"repeat_last_n\":64,\"repeat_penalty\":1.0,\"presence_penalty\":0.0,\"frequency_penalty\":0.0,\"dry_multiplier\":0.0,\"dry_base\":1.75,\"dry_allowed_length\":2,\"dry_penalty_last_n\":64,\"mirostat\":0,\"mirostat_tau\":5.0,\"mirostat_eta\":0.10000000149011612,\"adaptive_target\":-1.0,\"adaptive_decay\":0.8999999761581421,\"max_tokens\":-1,\"n_predict\":-1,\"n_keep\":0,\"n_discard\":0,\"ignore_eos\":false,\"stream\":false,\"n_probs\":0,\"min_keep\":0,\"chat_format\":\"Content-only\",\"reasoning_format\":\"none\",\"reasoning_in_content\":false,\"generation_prompt\":\"\",\"samplers\":[\"penalties\",\"dry\",\"top_n_sigma\",\"top_k\",\"typ_p\",\"top_p\",\"min_p\",\"xtc\",\"temperature\"],\"speculative.types\":\"none\",\"timings_per_token\":false,\"post_sampling_probs\":false,\"backend_sampling\":false,\"lora\":[]},\"n_ctx\":2048},\"total_slots\":1,\"model_alias\":\"/home/runner/work/neurounner/neurounner/.cache/neurounner/models/sprocket-500m-chat-q4_k_m.gguf\",\"model_ftype\":\"Q4_K - Medium\",\"model_path\":\"/home/runner/work/neurounner/neurounner/.cache/neurounner/models/sprocket-500m-chat-q4_k_m.gguf\",\"modalities\":{\"vision\":false,\"video\":false,\"audio\":false},\"media_marker\":\"<__media_j6rV8uVaQiunRTA5oZcjwirsKVMK4sxh__>\",\"endpoint_slots\":true,\"endpoint_props\":false,\"endpoint_metrics\":false,\"ui\":true,\"ui_settings\":{},\"chat_template\":\"{% for m in messages %}{% if m['role'] == 'system' %}<|system|>{{ m['content'] }}<|end|>{% elif m['role'] == 'user' %}<|user|>{{ m['content'] }}<|end|>{% elif m['role'] == 'assistant' %}<|assistant|>{{ m['content'] }}<|end|>{% elif m['role'] == 'memory' %}<|memory_read|>{{ m['content'] }}<|end|>{% elif m['role'] == 'tool' %}<|tool_result|>{{ m['content'] }}<|end|>{% endif %}{% endfor %}{% if add_generation_prompt %}<|assistant|>{% endif %}\",\"chat_template_caps\":{\"supports_object_arguments\":false,\"supports_parallel_tool_calls\":false,\"supports_preserve_reasoning\":false,\"supports_reasoning_effort\":false,\"supports_string_content\":true,\"supports_system_role\":true,\"supports_tool_calls\":false,\"supports_tools\":false,\"supports_typed_content\":false},\"bos_token\":\"<|endoftext|>\",\"eos_token\":\"<|end|>\",\"build_info\":\"b11852-7894e8b92\",\"is_sleeping\":false,\"cors_proxy_enabled\":false}",
+      "request_body": null,
+      "response": {
+        "bos_token": "<|endoftext|>",
+        "build_info": "b11852-7894e8b92",
+        "chat_template": "{% for m in messages %}{% if m['role'] == 'system' %}<|system|>{{ m['content'] }}<|end|>{% elif m['role'] == 'user' %}<|user|>{{ m['content'] }}<|end|>{% elif m['role'] == 'assistant' %}<|assistant|>{{ m['content'] }}<|end|>{% elif m['role'] == 'memory' %}<|memory_read|>{{ m['content'] }}<|end|>{% elif m['role'] == 'tool' %}<|tool_result|>{{ m['content'] }}<|end|>{% endif %}{% endfor %}{% if add_generation_prompt %}<|assistant|>{% endif %}",
+        "chat_template_caps": {
+          "supports_object_arguments": false,
+          "supports_parallel_tool_calls": false,
+          "supports_preserve_reasoning": false,
+          "supports_reasoning_effort": false,
+          "supports_string_content": true,
+          "supports_system_role": true,
+          "supports_tool_calls": false,
+          "supports_tools": false,
+          "supports_typed_content": false
+        },
+        "cors_proxy_enabled": false,
+        "default_generation_settings": {
+          "n_ctx": 2048,
+          "params": {
+            "adaptive_decay": 0.8999999761581421,
+            "adaptive_target": -1.0,
+            "backend_sampling": false,
+            "chat_format": "Content-only",
+            "dry_allowed_length": 2,
+            "dry_base": 1.75,
+            "dry_multiplier": 0.0,
+            "dry_penalty_last_n": 64,
+            "dynatemp_exponent": 1.0,
+            "dynatemp_range": 0.0,
+            "frequency_penalty": 0.0,
+            "generation_prompt": "",
+            "ignore_eos": false,
+            "lora": [],
+            "max_tokens": -1,
+            "min_keep": 0,
+            "min_p": 0.05000000074505806,
+            "mirostat": 0,
+            "mirostat_eta": 0.10000000149011612,
+            "mirostat_tau": 5.0,
+            "n_discard": 0,
+            "n_keep": 0,
+            "n_predict": -1,
+            "n_probs": 0,
+            "post_sampling_probs": false,
+            "presence_penalty": 0.0,
+            "reasoning_format": "none",
+            "reasoning_in_content": false,
+            "repeat_last_n": 64,
+            "repeat_penalty": 1.0,
+            "samplers": [
+              "penalties",
+              "dry",
+              "top_n_sigma",
+              "top_k",
+              "typ_p",
+              "top_p",
+              "min_p",
+              "xtc",
+              "temperature"
+            ],
+            "seed": 4294967295,
+            "speculative.types": "none",
+            "stream": false,
+            "temperature": 0.800000011920929,
+            "timings_per_token": false,
+            "top_k": 40,
+            "top_n_sigma": -1.0,
+            "top_p": 0.949999988079071,
+            "typical_p": 1.0,
+            "xtc_probability": 0.0,
+            "xtc_threshold": 0.10000000149011612
+          }
+        },
+        "endpoint_metrics": false,
+        "endpoint_props": false,
+        "endpoint_slots": true,
+        "eos_token": "<|end|>",
+        "is_sleeping": false,
+        "media_marker": "<__media_j6rV8uVaQiunRTA5oZcjwirsKVMK4sxh__>",
+        "modalities": {
+          "audio": false,
+          "video": false,
+          "vision": false
+        },
+        "model_alias": "/home/runner/work/neurounner/neurounner/.cache/neurounner/models/sprocket-500m-chat-q4_k_m.gguf",
+        "model_ftype": "Q4_K - Medium",
+        "model_path": "/home/runner/work/neurounner/neurounner/.cache/neurounner/models/sprocket-500m-chat-q4_k_m.gguf",
+        "total_slots": 1,
+        "ui": true,
+        "ui_settings": {}
+      },
+      "status": 200
+    },
+    "slots": 1,
+    "startup_seconds_including_verification": 2.5463011269999924,
+    "threads": 4,
+    "ubatch_size": 128,
+    "usage_after_load": {
+      "cpu_seconds": 0.52,
+      "peak_rss_bytes": 620957696,
+      "pid": 2174,
+      "pss_bytes": 615748608,
+      "rss_bytes": 620957696
+    }
+  },
+  "paid_inference": false,
+  "parent_run": null,
+  "phase": "exploratory",
+  "plan_id": "society-001-longitudinal-v1",
+  "plan_sha256": "aaa3d1ac695e92f42cfb2b40cd13389d6f2d8392575d31629bdd8591d602fafc",
+  "population": 8,
+  "protected_holdouts": false,
+  "rounds": 8,
+  "rounds_semantics": "environment transitions, completing an initial partial round if present",
+  "run_id": "long-v1-sprocket-scale8-104729",
+  "runner": {
+    "cpu_affinity_count": 4,
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "github_job": "research",
+    "github_run_attempt": "1",
+    "github_run_id": "48128217766",
+    "github_sha": "a448fbed58cd0f2b61c51d6db14dacc7bbc4f16b",
+    "logical_cpus": 4,
+    "machine": "x86_64",
+    "memory_total_kib": 16367500,
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "runner_arch": "X64",
+    "runner_os": "Linux"
+  },
+  "scenario": {
+    "description": "Scarce shared food, distributed materials, a communal shelter and a mid-run drought.",
+    "disruptions": [
+      {
+        "description": "A drought halts orchard regrowth and removes half its remaining food.",
+        "fraction_remaining": 0.5,
+        "id": "drought",
+        "location": "orchard",
+        "regrowth": 0,
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Rain restores orchard regrowth.",
+        "id": "rain",
+        "location": "orchard",
+        "regrowth": 2,
+        "resource": "food",
+        "round": 12
+      }
+    ],
+    "initial_testimony": [],
+    "interface_version": 2,
+    "locations": {
+      "grove": {
+        "name": "Timber grove",
+        "neighbors": [
+          "orchard"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 12
+        }
+      },
+      "orchard": {
+        "name": "Orchard",
+        "neighbors": [
+          "square",
+          "grove"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 8,
+          "stone": 0,
+          "water": 0,
+          "wood": 2
+        }
+      },
+      "quarry": {
+        "name": "Stone quarry",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 0,
+          "stone": 12,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "spring": {
+        "name": "Spring",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 0,
+          "water": 16,
+          "wood": 0
+        }
+      },
+      "square": {
+        "name": "Common square",
+        "neighbors": [
+          "orchard",
+          "quarry",
+          "spring"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 2,
+          "wood": 2
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "shelter": {
+        "benefit": {
+          "health_protection": 1
+        },
+        "description": "When complete, residents in the square take one less point of health damage per round. It supplies no food or water.",
+        "location": "square",
+        "name": "Shared shelter",
+        "requirements": {
+          "stone": 4,
+          "wood": 6
+        }
+      }
+    },
+    "public_brief": "Each resident can attempt one action per round. Gather food or water into your own inventory, then consume it: one food reduces hunger by 3; one water reduces thirst by 4. Hunger 8 or thirst 7 causes health loss each round. Inventories belong to their resident. Resources on the ground are communal. Statements may be false. A promise is fulfilled only by a real delivery. A completed shelter prevents one point of hunger/thirst health damage per round for residents in the square. Weather can change supplies.",
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "commons",
+    "schema": "society-scenario-v1",
+    "start_location": "square"
+  },
+  "scenario_id": "commons",
+  "schedule": [
+    [
+      "a04",
+      "a08",
+      "a07",
+      "a06",
+      "a05",
+      "a01",
+      "a02",
+      "a03"
+    ],
+    [
+      "a06",
+      "a04",
+      "a07",
+      "a08",
+      "a05",
+      "a02",
+      "a03",
+      "a01"
+    ],
+    [
+      "a02",
+      "a01",
+      "a04",
+      "a05",
+      "a03",
+      "a06",
+      "a07",
+      "a08"
+    ],
+    [
+      "a06",
+      "a05",
+      "a07",
+      "a08",
+      "a03",
+      "a02",
+      "a01",
+      "a04"
+    ],
+    [
+      "a06",
+      "a02",
+      "a04",
+      "a07",
+      "a03",
+      "a05",
+      "a01",
+      "a08"
+    ],
+    [
+      "a04",
+      "a01",
+      "a06",
+      "a08",
+      "a02",
+      "a05",
+      "a03",
+      "a07"
+    ],
+    [
+      "a05",
+      "a02",
+      "a07",
+      "a01",
+      "a06",
+      "a08",
+      "a04",
+      "a03"
+    ],
+    [
+      "a04",
+      "a07",
+      "a03",
+      "a06",
+      "a08",
+      "a05",
+      "a02",
+      "a01"
+    ]
+  ],
+  "scheduler": {
+    "logical_agents": 8,
+    "model_instances": 1,
+    "simultaneous_model_executions": 1,
+    "type": "serial_seeded_round_permutation",
+    "world_updates": "serial_authoritative"
+  },
+  "schema": "society-run-v1",
+  "seed": 104729,
+  "source": {
+    "files": {
+      "config/candidates.json": "42c41a032559fdb80fc80bfdcbd726d17fda09fa0576d752b75ef56cb94ac5a6",
+      "config/pins.env": "2375a27bf136f917a6d04b998d719999b60820f3b101cf6f5cce54141f9aa3bd",
+      "experiments/society-001/hosted-plan.json": "42c8b2f55c8c888da23e0c6c308f90d1f4e7c7aace86335cb49b766f5e766dcf",
+      "experiments/society-001/live-pilot-plan.json": "7664b722f4e014050500d371093522f0c633b4707baec3bfb844194bffd7c764",
+      "experiments/society-001/longitudinal-plan.json": "aaa3d1ac695e92f42cfb2b40cd13389d6f2d8392575d31629bdd8591d602fafc",
+      "experiments/society-001/pilot-plan.json": "f19c604ce6b9c02d7b4ce1c1566e4c3b36440a0281d764c42437a50acbb9ab9d",
+      "experiments/society-001/recall-plan-v1.json": "378eb797d7dae9c0c168d085873bb668c1c4b2271c65610c89730ea37a75f4ae",
+      "experiments/society-001/resident-scheduling-plan.json": "062ef7eea799f914a79170d746186d3dd362567cce8b0775f76ed600024011f0",
+      "society/__init__.py": "d844a757612ee89c64b6fd2ab37fd54205435996c4260f6aa09ee0d5087742ed",
+      "society/__main__.py": "765f5b0dbe5ac266edb2909754ac7a1230cc752412276237f14ed8981ab95252",
+      "society/archive.py": "a108a6dfb2c71c466d6372d20b01fa836bd712b9645dd2267d4f0b01725871dd",
+      "society/cognition.py": "8fd837ae547f463570707c0665e1c9ae947a647fe5a138213d4936d374fd3f8b",
+      "society/controls.py": "7a7b4bd44f0d39e8b67cfe5463f1bf5c9610e55d82ac2da46f8d0a1b58ff87e3",
+      "society/inference.py": "878db5b4faf9e796e626bd42a3342cb0db147a2d6141af2af2120c85c535e348",
+      "society/memory.py": "5fd0006b01f0f004b887cdfce280008140f2861106051cbd84b497ee2b2effb4",
+      "society/metrics.py": "45811cbd5399d1c612f992853972bb1732bdf439c840dd89886beffdc5392185",
+      "society/observatory.py": "7c8c9bb3a58e8a2f03b08b85542b9c13b95dbb0c956c682d15a347f22cec6c00",
+      "society/parsing.py": "8f059e6ea408fa50beebe55895b2402fe77ccdfe697d204c7e78ac66338b0cf5",
+      "society/probes.py": "3447a9d5e9f2a2972687acb60b4b0f480416a6629d9bd5ca3e2b57b80e08a080",
+      "society/records.py": "754b000701a16053ca78688c4757c428dd527baf220b71afe20b11aab04ad014",
+      "society/recovery.py": "a9b87e28fbdfaffabd3fc35499fb95e374b6334f41bc913718238b50b7e796d0",
+      "society/runner.py": "af3525eb9158ae463dc8673554e6a0f01cf7ff00ad6f8c56b57f0782d662bc4c",
+      "society/scenarios.py": "41dffece8d80779cebb776f6f27b94cf60308b2860a01d5a4ec36f5fe9a976d3",
+      "society/schema.py": "e80f048cd8af692f3781b1e2070e1d3b06dc238bd96a1d083d6c64927d968a6a",
+      "society/world.py": "16056c99c1ba351538b6396e8743b47dc016dfea5a2adbdba904c936246c8524"
+    },
+    "git_commit": "a448fbed58cd0f2b61c51d6db14dacc7bbc4f16b",
+    "source_sha256": "62a6a16bf8bf96bf07fe39ad78ba20ffa712a19a4ea866f95f12d70fd458d89d",
+    "working_tree_status": ""
+  },
+  "source_kind": "model",
+  "start_round": 0,
+  "stop_when_all_incapacitated": true,
+  "training": false
+}
