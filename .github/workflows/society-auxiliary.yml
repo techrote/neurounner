@@ -54,7 +54,9 @@ jobs:
       - name: Execute frozen diagnostic
         timeout-minutes: 20
         run: |
-          python scripts/society_auxiliary.py run --kind "$SOCIETY_KIND" --model "$SOCIETY_MODEL" --out "results/$SOCIETY_LANE" > "results/$SOCIETY_LANE/execution/diagnostic.log" 2>&1
+          git fetch --depth=1 origin c78ca081456f750c848002cebdce5e94da4729ac
+          git worktree add --detach "$RUNNER_TEMP/society-frozen" FETCH_HEAD
+          python "$RUNNER_TEMP/society-frozen/scripts/society_auxiliary.py" run --kind "$SOCIETY_KIND" --model "$SOCIETY_MODEL" --out "$GITHUB_WORKSPACE/results/$SOCIETY_LANE" --cache-dir "$GITHUB_WORKSPACE/.cache/neurounner" > "results/$SOCIETY_LANE/execution/diagnostic.log" 2>&1
       - name: Archive complete and partial diagnostic records
         if: always()
         run: |
@@ -66,8 +68,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "evidence/society-001-$GITHUB_RUN_ID-$SOCIETY_LANE"
-          git add -- "datasets/$SOCIETY_DATASET"
+          git add -f -- "datasets/$SOCIETY_DATASET"
           git commit -m "Archive SOCIETY-001 auxiliary $GITHUB_RUN_ID $SOCIETY_LANE"
+          python scripts/society_verify_committed_dataset.py --ref HEAD --dataset "datasets/$SOCIETY_DATASET"
           git push origin "HEAD:refs/heads/evidence/society-001-$GITHUB_RUN_ID-$SOCIETY_LANE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

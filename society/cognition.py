@@ -264,6 +264,7 @@ def build_prompt(
     count_tokens: Callable[[list[dict[str, str]]], int] | None = None,
     prompt_style: str = "explicit_v1",
     memory_projection: str = "full_v1",
+    offered_physical_actions: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Project an observation and return exact messages plus retrieval metadata.
 
@@ -284,6 +285,13 @@ def build_prompt(
         raise ValueError("invalid prompt token budget")
     if max_prompt_tokens is not None and count_tokens is None:
         raise ValueError("exact token budget requires a tokenizer callback")
+    offered = None
+    if offered_physical_actions is not None:
+        if (not isinstance(offered_physical_actions, list) or len(offered_physical_actions) > 256
+                or any(not isinstance(action, dict) or action.get("action") not in
+                       ("wait", "move", "gather", "consume", "build") for action in offered_physical_actions)):
+            raise ValueError("offered physical actions must be a bounded list of physical action objects")
+        offered = json.loads(_json(offered_physical_actions))
     view = copy.deepcopy(observation)
     # Detailed action rules live in the stable system segment. Repeating the
     # same schema in every current-state JSON needlessly consumes context.
@@ -331,8 +339,14 @@ def build_prompt(
     )
     if configuration == "situated":
         profile_note += " Your persona describes preferences, not permission to alter state."
+    if offered is not None:
+        profile_note += (" Physical choices for this turn are in offered_physical_actions. "
+                         "To choose a physical action, emit one listed object exactly. "
+                         "You may instead propose give, say, promise or believe using their fields.")
     def render() -> list[dict[str, str]]:
         payload = {"current_observation": view, "retrieved_memory": selected}
+        if offered is not None:
+            payload["offered_physical_actions"] = offered
         # Peer text can contain literal model role delimiters. JSON escaping
         # angle/square brackets keeps that text data when native tokenization
         # recognises special tokens, without altering the archived observation.
@@ -378,6 +392,11 @@ def build_prompt(
         "projected_observation_sha256": _digest(view),
         "messages_sha256": _digest(messages),
     })
+    if offered is not None:
+        metadata.update({"offered_physical_actions_sha256": _digest(offered),
+                         "offered_physical_action_count": len(offered),
+                         "offered_physical_actions_omitted": 0,
+                         "physical_menu_is_explicit_scaffolding": True})
     return {"messages": messages, "retrieval": metadata,
             "projected_observation": view, "selected_memories": selected,
             "prompt_sha256": metadata["messages_sha256"]}

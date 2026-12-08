@@ -50,6 +50,41 @@ def _get_metrics(events, initial, final, metadata):
     return compute_metrics(events, initial, final, metadata)
 
 
+def verify_affordance_record(record: dict, metadata: dict) -> None:
+    """Recompute authored choices from the verified own observation, without inference."""
+    interface = metadata.get("action_interface", "direct_v1")
+    if interface not in ("physical_affordances_v1", "physical_advice_v1"):
+        if record.get("affordances") is not None:
+            raise ValueError("undeclared physical affordance packet")
+        return
+    from .affordances import build_affordances
+    expected = build_affordances(record["observation"])
+    if record.get("affordances") != expected:
+        raise ValueError("physical affordance packet differs from owned observation")
+    request = record["request"]
+    requested_schema = expected["json_schema"] if interface == "physical_affordances_v1" else None
+    if request.get("json_schema_override") != requested_schema:
+        raise ValueError("requested grammar differs from declared affordances")
+    messages = request.get("messages", [])
+    if messages:
+        try:
+            offered = json.loads(messages[-1]["content"])["offered_physical_actions"]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("exact prompt lacks the offered physical actions") from exc
+        if offered != expected["menu"]:
+            raise ValueError("offered physical actions differ from exact prompt")
+    elif not record["generation"].get("error"):
+        raise ValueError("successful affordance turn lacks exact prompt")
+    generation = record["generation"]
+    if generation.get("model_output_received"):
+        receipt = generation.get("request", {})
+        effective = requested_schema if requested_schema is not None else metadata["model"].get("json_schema")
+        if (receipt.get("effective_json_schema") != effective
+                or receipt.get("grammar_override_applied") is not (requested_schema is not None)
+                or receipt.get("effective_json_schema_sha256") != (digest(effective) if effective is not None else None)):
+            raise ValueError("native response is not bound to the requested affordance grammar")
+
+
 def run_experiment(
     output: str | Path, *, run_id: str, scenario: dict, seed: int,
     population: int = 4, rounds: int = 12, configuration: str = "situated",
@@ -66,6 +101,7 @@ def run_experiment(
     wall_budget_seconds: float | None = None,
     stop_when_all_incapacitated: bool = False,
     checkpoint_cadence: str = "round",
+    action_interface: str = "direct_v1",
 ) -> dict:
     from .cognition import build_prompt, seed_for_turn
     from .controls import choose_action
@@ -81,6 +117,10 @@ def run_experiment(
         raise ValueError("integer seed and population 1..32 required")
     if checkpoint_cadence not in ("round", "turn"):
         raise ValueError("checkpoint_cadence must be round or turn")
+    if action_interface not in ("direct_v1", "physical_affordances_v1", "physical_advice_v1"):
+        raise ValueError("unknown action interface")
+    if control_policy in ("menu_random", "menu_first") and action_interface == "direct_v1":
+        raise ValueError("menu controls require the declared physical affordance interface")
     if adapter is not None:
         context = getattr(adapter, "context", None)
         if max_prompt_tokens is None:
@@ -102,6 +142,9 @@ def run_experiment(
         "seed": seed, "population": population, "rounds": rounds,
         "configuration": configuration, "identity_neutral": identity_neutral,
         "memory_disabled": memory_disabled, "source_kind": kind,
+        "action_interface": action_interface,
+        "control_action_scope": ("uniform physical menu; free social proposals excluded" if control_policy == "menu_random"
+                                 else "first canonical physical menu entry; free social proposals excluded" if control_policy == "menu_first" else None),
         "control_policy": control_policy, "source": source_identity(root),
         "runner": host_identity(), "model": copy.deepcopy(adapter.metadata) if adapter else None,
         "generation": {"max_tokens": max_tokens, "temperature": temperature,
@@ -158,6 +201,10 @@ def run_experiment(
                     raise TimeoutError("declared experiment wall budget exhausted before next turn")
                 before = world.state_hash()
                 observation = world.observe(actor_id)
+                affordances = None
+                if action_interface != "direct_v1":
+                    from .affordances import build_affordances
+                    affordances = build_affordances(observation)
                 turn_seed = seed_for_turn(seed, actor_id, world.turn)
                 cognitive = None
                 generation = None
@@ -169,6 +216,7 @@ def run_experiment(
                         max_memories=max_memories, max_prompt_chars=max_prompt_chars,
                         prompt_style=prompt_style, memory_projection=memory_projection,
                         max_memory_chars=max_memory_chars,
+                        offered_physical_actions=affordances["menu"] if affordances else None,
                         max_prompt_tokens=max_prompt_tokens if adapter else None,
                         count_tokens=adapter.count_tokens if adapter else None,
                     )
@@ -179,6 +227,8 @@ def run_experiment(
                 messages = cognitive["messages"] if cognitive else []
                 request = {"messages": messages, "seed": turn_seed,
                            "max_tokens": max_tokens, "temperature": temperature, "top_p": top_p}
+                if action_interface == "physical_affordances_v1":
+                    request["json_schema_override"] = affordances["json_schema"]
                 request_id = f"{run_id}:q{event_writer.count + 1:06d}"
                 journal.append({"kind": "request_started", "request_id": request_id,
                                 "actor_id": actor_id, "round": current_round,
@@ -192,7 +242,9 @@ def run_experiment(
                 elif adapter is not None:
                     try:
                         generation = adapter.generate(messages, seed=turn_seed, max_tokens=max_tokens,
-                                                      temperature=temperature, top_p=top_p)
+                                                      temperature=temperature, top_p=top_p,
+                                                      **({"json_schema_override": request["json_schema_override"]}
+                                                         if "json_schema_override" in request else {}))
                     except Exception as exc:
                         generation = {"raw_text": "", "finish_reason": "adapter_exception",
                                       "error": f"{type(exc).__name__}: {exc}",
@@ -201,9 +253,13 @@ def run_experiment(
                 else:
                     # Controls use the same ablated projection the model would
                     # see, and their authorship is explicit in every record.
-                    action = choose_action(cognitive["projected_observation"],
-                                           policy=control_policy, seed=turn_seed,
-                                           memories=cognitive["selected_memories"])
+                    if control_policy in ("menu_random", "menu_first"):
+                        action = copy.deepcopy(affordances["menu"][0] if control_policy == "menu_first"
+                                               else random.Random(turn_seed).choice(affordances["menu"]))
+                    else:
+                        action = choose_action(cognitive["projected_observation"],
+                                               policy=control_policy, seed=turn_seed,
+                                               memories=cognitive["selected_memories"])
                     generation = {"raw_text": canonical_bytes(action).decode("utf-8"),
                                   "finish_reason": "scripted_control", "error": None,
                                   "model_generated": False, "latency_seconds": 0.0,
@@ -232,6 +288,7 @@ def run_experiment(
                     "generation": generation, "parse": parsed, "proposed_action": proposal,
                     "validation": receipt, "observation": observation,
                     "projected_observation": cognitive["projected_observation"] if cognitive else None,
+                    "affordances": affordances,
                     "retrieval": cognitive["retrieval"] if cognitive else None,
                     "retrieved_memories": cognitive["selected_memories"] if cognitive else [],
                     "retrieved_memory_ids": cognitive["retrieval"]["selected_ids"] if cognitive else [],
@@ -322,6 +379,7 @@ def verify_run(path: str | Path, *, replay: bool = True) -> dict:
             observed = world.observe(record["actor_id"])
             if observed != record["observation"]:
                 raise ValueError(f"observation mismatch at event {record['event_index']}")
+            verify_affordance_record(record, metadata)
             raw = record["generation"].get("raw_text", "")
             parsed = parse_action(raw)
             if record["generation"].get("error"):

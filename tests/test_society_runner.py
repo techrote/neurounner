@@ -35,6 +35,77 @@ class FixtureAdapter:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_advice_menu_does_not_constrain_or_repair_an_invalid_model_choice(self):
+        from society.records import digest
+        from society.schema import action_json_schema
+        class AdviceFixture(FixtureAdapter):
+            metadata = {**FixtureAdapter.metadata, "json_schema": action_json_schema()}
+            def generate(self, messages, **settings):
+                self.assert_no_override = "json_schema_override" not in settings
+                result = super().generate(messages, **settings)
+                result["request"] = {"effective_json_schema": self.metadata["json_schema"],
+                                     "grammar_override_applied": False,
+                                     "effective_json_schema_sha256": digest(self.metadata["json_schema"])}
+                return result
+        with tempfile.TemporaryDirectory() as temp:
+            adapter = AdviceFixture(['{"action":"move","target":"a01"}'])
+            run_experiment(temp, run_id="fixture-advice", scenario=get_scenario("commons"), seed=19,
+                           population=1, rounds=1, adapter=adapter, action_interface="physical_advice_v1")
+            self.assertTrue(adapter.assert_no_override)
+            first = next(e for e in iter_records(temp) if e["source_kind"] == "model")
+            self.assertEqual(first["proposed_action"], {"action":"move", "target":"a01"})
+            self.assertFalse(first["validation"]["accepted"])
+            self.assertFalse(first["parse"]["repaired"])
+            self.assertTrue(verify_run(temp)["replayed"])
+
+    def test_declared_affordances_bind_prompt_native_grammar_replay_and_recovery(self):
+        from society.records import digest
+        from society.recovery import recover_run_checkpoint
+        from society.runner import verify_affordance_record
+        class MenuFixture(FixtureAdapter):
+            def generate(self, messages, **settings):
+                result = super().generate(messages, **settings)
+                schema = settings["json_schema_override"]
+                result["request"] = {"effective_json_schema": copy.deepcopy(schema),
+                                     "grammar_override_applied": True,
+                                     "effective_json_schema_sha256": digest(schema)}
+                return result
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp)/"run"
+            result = run_experiment(run, run_id="fixture-affordances", scenario=get_scenario("commons"),
+                                    seed=19, population=2, rounds=2,
+                                    adapter=MenuFixture(['{"action":"wait"}']*4),
+                                    action_interface="physical_affordances_v1", prompt_style="compact_v2")
+            self.assertTrue(verify_run(run)["replayed"])
+            recovered = recover_run_checkpoint(run)
+            self.assertEqual(recovered["checkpoint"], read_json(run/"checkpoint.json"))
+            first = next(e for e in iter_records(run) if e["source_kind"] == "model")
+            self.assertGreater(first["affordances"]["receipt"]["physical_choice_count"], 1)
+            altered = copy.deepcopy(first)
+            altered["affordances"]["menu"].pop()
+            with self.assertRaisesRegex(ValueError, "affordance packet"):
+                verify_affordance_record(altered, result["metadata"])
+            altered = copy.deepcopy(first)
+            altered["generation"]["request"]["effective_json_schema"] = {}
+            with self.assertRaisesRegex(ValueError, "native response"):
+                verify_affordance_record(altered, result["metadata"])
+
+    def test_physical_menu_control_is_deterministic_and_explicitly_authored(self):
+        with tempfile.TemporaryDirectory() as temp:
+            results = []
+            for suffix in ("one", "two"):
+                path = Path(temp)/suffix
+                result = run_experiment(path, run_id="fixture-menu-"+suffix,
+                    scenario=get_scenario("storm"), seed=19, population=4, rounds=3,
+                    control_policy="menu_random", action_interface="physical_affordances_v1")
+                self.assertTrue(verify_run(path)["replayed"])
+                self.assertEqual(result["metadata"]["source_kind"], "scripted_control")
+                events = [e for e in iter_records(path) if e["source_kind"] != "environment"]
+                self.assertTrue(all(e["validation"]["accepted"] for e in events))
+                self.assertTrue(all(not e["generation"]["model_output_received"] for e in events))
+                results.append([e["proposed_action"] for e in events])
+            self.assertEqual(*results)
+
     def test_auto_prompt_budget_reserves_output_inside_actual_context(self):
         adapter = FixtureAdapter(['{"action":"wait"}'])
         adapter.context = 2048

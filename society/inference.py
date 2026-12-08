@@ -460,6 +460,7 @@ class ResidentLlamaAdapter:
     def generate(
         self, messages: list[dict[str, str]], *, seed: int, max_tokens: int = 96,
         temperature: float = 0.7, top_p: float = 0.95,
+        json_schema_override: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Generate one raw response; never synthesize a wait/action on failure."""
         if type(seed) is not int or not 0 <= seed <= 0xFFFFFFFF:
@@ -470,6 +471,14 @@ class ResidentLlamaAdapter:
             raise ValueError("temperature outside 0..2")
         if not math.isfinite(top_p) or not 0 < top_p <= 1:
             raise ValueError("top_p outside (0,1]")
+        if json_schema_override is not None and not isinstance(json_schema_override, dict):
+            raise ValueError("json_schema_override must be an object or None")
+        # Freeze this call's decoder input before queueing. Never mutate the
+        # resident default or share a caller-owned mutable schema across slots.
+        schema_override_applied = json_schema_override is not None
+        supplied_schema = json_schema_override if schema_override_applied else self.json_schema
+        effective_schema = json.loads(_canonical(supplied_schema)) if supplied_schema is not None else None
+        schema_sha = hashlib.sha256(_canonical(effective_schema).encode()).hexdigest() if effective_schema is not None else None
         entered = time.perf_counter()
         with self._lock:
             acquired = time.perf_counter()
@@ -485,7 +494,10 @@ class ResidentLlamaAdapter:
                             ("tag", "commit", "archive_sha256", "executable_sha256", "version")},
                 "request": {"messages": messages, "seed": seed, "max_tokens": max_tokens,
                             "temperature": temperature, "top_p": top_p,
-                            "cache_prompt": self.cache_prompt, "grammar_constrained": self.json_schema is not None},
+                            "cache_prompt": self.cache_prompt, "grammar_constrained": effective_schema is not None,
+                            "grammar_override_applied": schema_override_applied,
+                            "effective_json_schema": effective_schema,
+                            "effective_json_schema_sha256": schema_sha},
                 "raw_text": "", "finish_reason": "error", "error": None,
                 "generation_requested": False, "model_output_received": False, "model_generated": False,
                 "prompt_tokens": None, "completion_tokens": 0,
@@ -512,8 +524,8 @@ class ResidentLlamaAdapter:
                 }
                 if self.slots == 1:
                     payload["id_slot"] = 0
-                if self.json_schema is not None:
-                    payload["json_schema"] = self.json_schema
+                if effective_schema is not None:
+                    payload["json_schema"] = effective_schema
                 record["native_request"] = payload
                 record["generation_requested"] = True
                 exchange = self._http("/completion", payload)

@@ -39,6 +39,33 @@ def fake_adapter(context=1024, slots=1):
 
 
 class InferenceTests(unittest.TestCase):
+    def test_schema_override_is_local_to_each_concurrent_call_and_archived_exactly(self):
+        adapter = fake_adapter(slots=2)
+        baseline = {"type": "object", "properties": {"action": {"const": "wait"}}}
+        adapter.json_schema = json.loads(json.dumps(baseline))
+        first = {"const": {"action": "move", "target": "forest"}}
+        second = {"const": {"action": "gather", "resource": "wood", "amount": 1}}
+        def http(path, payload):
+            expected = first if payload["seed"] == 1 else second if payload["seed"] == 2 else baseline
+            self.assertEqual(payload["json_schema"], expected)
+            time.sleep(.01)
+            self.assertEqual(payload["json_schema"], expected)
+            response = {"content": '{"action":"wait"}', "tokens_predicted": 5, "stop_type": "eos"}
+            return {"status": 200, "response": response, "raw_response_body": json.dumps(response), "elapsed_seconds": .01}
+        adapter._http = http
+        messages = [{"role": "user", "content": "fixture"}]
+        got = adapter.generate_many([{"messages": messages, "seed": 1, "json_schema_override": first},
+                                     {"messages": messages, "seed": 2, "json_schema_override": second}], max_workers=2)
+        first["const"]["target"] = "later mutation"
+        self.assertEqual(got["results"][0]["request"]["effective_json_schema"]["const"]["target"], "forest")
+        self.assertTrue(all(row["request"]["grammar_override_applied"] for row in got["results"]))
+        self.assertEqual(adapter.json_schema, baseline)
+        final = adapter.generate(messages, seed=3)
+        self.assertFalse(final["request"]["grammar_override_applied"])
+        self.assertEqual(final["native_request"]["json_schema"], baseline)
+        self.assertNotEqual(got["results"][0]["request"]["effective_json_schema_sha256"],
+                            got["results"][1]["request"]["effective_json_schema_sha256"])
+
     def test_per_slot_context_never_extrapolates_pinned_sprocket(self):
         self.assertEqual(ResidentLlamaAdapter("sprocket").context, 2048)
         self.assertEqual(ResidentLlamaAdapter("lfm").context, 4096)

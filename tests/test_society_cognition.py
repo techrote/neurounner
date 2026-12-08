@@ -52,6 +52,33 @@ def generated_observation_memory():
 
 
 class CognitionTests(unittest.TestCase):
+    def test_offered_physical_actions_are_optional_complete_and_do_not_mutate_observation(self):
+        view, rows = observation(), memories()
+        baseline = build_prompt(view, rows)
+        self.assertEqual(baseline, build_prompt(view, rows, offered_physical_actions=None))
+        menu = [{"action": "wait"}, {"action": "gather", "resource": "wood", "amount": 1},
+                {"action": "move", "target": "square"}]
+        packet = build_prompt(view, rows, offered_physical_actions=menu)
+        payload = json.loads(packet["messages"][1]["content"])
+        self.assertEqual(payload["offered_physical_actions"], menu)
+        self.assertEqual(packet["projected_observation"], baseline["projected_observation"])
+        self.assertEqual(packet["selected_memories"], baseline["selected_memories"])
+        self.assertEqual(packet["retrieval"]["offered_physical_action_count"], 3)
+        self.assertEqual(packet["retrieval"]["offered_physical_actions_omitted"], 0)
+        self.assertNotIn("offered_physical_actions", baseline["messages"][1]["content"])
+        menu[1]["amount"] = 3
+        self.assertEqual(payload["offered_physical_actions"][1]["amount"], 1)
+
+    def test_context_budget_never_silently_prunes_physical_choices(self):
+        menu = [{"action": "wait"}, {"action": "move", "target": "square"}]
+        counter = lambda messages: sum(len(row["content"]) for row in messages)
+        without = build_prompt(observation(), [], count_tokens=counter)
+        with self.assertRaises(PromptBudgetError):
+            build_prompt(observation(), [], offered_physical_actions=menu,
+                         count_tokens=counter, max_prompt_tokens=without["retrieval"]["prompt_tokens"])
+        with self.assertRaises(ValueError):
+            build_prompt(observation(), [], offered_physical_actions=[{"action": "give"}])
+
     def test_compact_memory_deduplicates_only_verified_redundant_observation_fields(self):
         row = generated_observation_memory()
         before = copy.deepcopy(row)

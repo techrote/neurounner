@@ -78,6 +78,7 @@ def command_run(args):
             wall_budget_seconds=args.wall_budget_seconds, progress=emit,
             stop_when_all_incapacitated=args.stop_when_all_incapacitated,
             checkpoint_cadence=args.checkpoint_cadence,
+            action_interface=args.action_interface,
         )
     emit({"run_id": result["metadata"]["run_id"], "status": result["status"],
           "verification": verify_run(args.out), "output": str(args.out)})
@@ -153,6 +154,7 @@ def command_campaign(args):
                 progress=emit, wall_budget_seconds=spec.get("wall_budget_seconds"),
                 stop_when_all_incapacitated=spec.get("stop_when_all_incapacitated", False),
                 checkpoint_cadence=spec.get("checkpoint_cadence", plan.get("checkpoint_cadence", "round")),
+                action_interface=spec.get("action_interface", plan.get("action_interface", "direct_v1")),
                 **controls, **cognition,
             )
             verified = verify_run(destination)
@@ -172,7 +174,7 @@ def parser():
     run.add_argument("--run-id", required=True)
     mode = run.add_mutually_exclusive_group(required=True)
     mode.add_argument("--model", choices=("lfm", "sprocket"))
-    mode.add_argument("--control", choices=("wait", "random", "cooperative", "selfish"))
+    mode.add_argument("--control", choices=("wait", "random", "cooperative", "selfish", "menu_random", "menu_first"))
     run.add_argument("--scenario", default="commons", choices=("commons", "crossroads", "storm"))
     run.add_argument("--seed", type=int, default=104729)
     run.add_argument("--population", type=int, default=4)
@@ -188,6 +190,7 @@ def parser():
     run.add_argument("--max-memory-chars", type=int, default=500)
     run.add_argument("--prompt-style", choices=("explicit_v1", "compact_v2"), default="explicit_v1")
     run.add_argument("--memory-projection", choices=("full_v1", "compact_v1"), default="full_v1")
+    run.add_argument("--action-interface", choices=("direct_v1", "physical_affordances_v1", "physical_advice_v1"), default="direct_v1")
     run.add_argument("--phase", default="exploratory")
     run.add_argument("--continue-from", help="verified complete parent run; creates a separate linked continuation")
     run.add_argument("--checkpoint", help="resume a verified world checkpoint, including a partial round")
