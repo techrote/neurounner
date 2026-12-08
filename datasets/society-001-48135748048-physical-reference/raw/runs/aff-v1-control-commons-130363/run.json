@@ -1,0 +1,338 @@
+{
+  "action_interface": "physical_affordances_v1",
+  "checkpoint_policy": {
+    "cadence": "round",
+    "every_event_fsynced": true,
+    "raw_prefix_recovery": "replay hash-verified applied events; retain pending responses separately"
+  },
+  "cognition": {
+    "fenced_json_repair": true,
+    "max_memories": 4,
+    "max_memory_chars": 500,
+    "max_prompt_chars": 22000,
+    "max_prompt_tokens": null,
+    "memory_projection": "compact_v1",
+    "prompt_style": "compact_v2",
+    "semantic_repair": false
+  },
+  "configuration": "situated",
+  "control_action_scope": "uniform physical menu; free social proposals excluded",
+  "control_policy": "menu_random",
+  "created_at": "2026-12-08T18:55:06.382364+00:00",
+  "disposition": "Experimental research / Draft / HOLD",
+  "end_round_exclusive": 16,
+  "generation": {
+    "max_tokens": 96,
+    "seed_method": "sha256(run_seed,actor_id,world_turn,attempt=0)",
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "generation_error_encoding": "canonical-json-v1",
+  "identity_neutral": false,
+  "initial_acted_this_round": [],
+  "initial_checkpoint": null,
+  "memory_disabled": false,
+  "model": null,
+  "paid_inference": false,
+  "parent_run": null,
+  "phase": "exploratory",
+  "plan_id": "society-001-affordance-followup-v1",
+  "plan_sha256": "12bf7b4a9651ac7f98947349edfc55ab568ff2b5b495379ad920faf81d27556f",
+  "population": 4,
+  "protected_holdouts": false,
+  "rounds": 16,
+  "rounds_semantics": "environment transitions, completing an initial partial round if present",
+  "run_id": "aff-v1-control-commons-130363",
+  "runner": {
+    "cpu_affinity_count": 4,
+    "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+    "github_job": "research",
+    "github_run_attempt": "1",
+    "github_run_id": "48135748048",
+    "github_sha": "360b397a69dfc5715f71253b30deb236a6ac5be0",
+    "logical_cpus": 4,
+    "machine": "x86_64",
+    "memory_total_kib": 16367496,
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "runner_arch": "X64",
+    "runner_os": "Linux"
+  },
+  "scenario": {
+    "description": "Scarce shared food, distributed materials, a communal shelter and a mid-run drought.",
+    "disruptions": [
+      {
+        "description": "A drought halts orchard regrowth and removes half its remaining food.",
+        "fraction_remaining": 0.5,
+        "id": "drought",
+        "location": "orchard",
+        "regrowth": 0,
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Rain restores orchard regrowth.",
+        "id": "rain",
+        "location": "orchard",
+        "regrowth": 2,
+        "resource": "food",
+        "round": 12
+      }
+    ],
+    "initial_testimony": [],
+    "interface_version": 2,
+    "locations": {
+      "grove": {
+        "name": "Timber grove",
+        "neighbors": [
+          "orchard"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 12
+        }
+      },
+      "orchard": {
+        "name": "Orchard",
+        "neighbors": [
+          "square",
+          "grove"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 8,
+          "stone": 0,
+          "water": 0,
+          "wood": 2
+        }
+      },
+      "quarry": {
+        "name": "Stone quarry",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 0,
+          "stone": 12,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "spring": {
+        "name": "Spring",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 0,
+          "water": 16,
+          "wood": 0
+        }
+      },
+      "square": {
+        "name": "Common square",
+        "neighbors": [
+          "orchard",
+          "quarry",
+          "spring"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 2,
+          "wood": 2
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "shelter": {
+        "benefit": {
+          "health_protection": 1
+        },
+        "description": "When complete, residents in the square take one less point of health damage per round. It supplies no food or water.",
+        "location": "square",
+        "name": "Shared shelter",
+        "requirements": {
+          "stone": 4,
+          "wood": 6
+        }
+      }
+    },
+    "public_brief": "Each resident can attempt one action per round. Gather food or water into your own inventory, then consume it: one food reduces hunger by 3; one water reduces thirst by 4. Hunger 8 or thirst 7 causes health loss each round. Inventories belong to their resident. Resources on the ground are communal. Statements may be false. A promise is fulfilled only by a real delivery. A completed shelter prevents one point of hunger/thirst health damage per round for residents in the square. Weather can change supplies.",
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "commons",
+    "schema": "society-scenario-v1",
+    "start_location": "square"
+  },
+  "scenario_id": "commons",
+  "schedule": [
+    [
+      "a01",
+      "a02",
+      "a03",
+      "a04"
+    ],
+    [
+      "a01",
+      "a02",
+      "a04",
+      "a03"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a02",
+      "a03",
+      "a04",
+      "a01"
+    ],
+    [
+      "a04",
+      "a01",
+      "a03",
+      "a02"
+    ],
+    [
+      "a01",
+      "a03",
+      "a04",
+      "a02"
+    ],
+    [
+      "a04",
+      "a02",
+      "a01",
+      "a03"
+    ],
+    [
+      "a04",
+      "a03",
+      "a02",
+      "a01"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a02",
+      "a03",
+      "a01",
+      "a04"
+    ],
+    [
+      "a04",
+      "a02",
+      "a01",
+      "a03"
+    ],
+    [
+      "a04",
+      "a01",
+      "a02",
+      "a03"
+    ],
+    [
+      "a04",
+      "a01",
+      "a02",
+      "a03"
+    ],
+    [
+      "a04",
+      "a02",
+      "a03",
+      "a01"
+    ],
+    [
+      "a01",
+      "a04",
+      "a02",
+      "a03"
+    ]
+  ],
+  "scheduler": {
+    "logical_agents": 4,
+    "model_instances": 0,
+    "simultaneous_model_executions": 0,
+    "type": "serial_seeded_round_permutation",
+    "world_updates": "serial_authoritative"
+  },
+  "schema": "society-run-v1",
+  "seed": 130363,
+  "source": {
+    "files": {
+      "config/candidates.json": "42c41a032559fdb80fc80bfdcbd726d17fda09fa0576d752b75ef56cb94ac5a6",
+      "config/pins.env": "2375a27bf136f917a6d04b998d719999b60820f3b101cf6f5cce54141f9aa3bd",
+      "experiments/society-001/affordance-plan.json": "12bf7b4a9651ac7f98947349edfc55ab568ff2b5b495379ad920faf81d27556f",
+      "experiments/society-001/hosted-plan.json": "42c8b2f55c8c888da23e0c6c308f90d1f4e7c7aace86335cb49b766f5e766dcf",
+      "experiments/society-001/live-pilot-plan.json": "7664b722f4e014050500d371093522f0c633b4707baec3bfb844194bffd7c764",
+      "experiments/society-001/longitudinal-plan.json": "aaa3d1ac695e92f42cfb2b40cd13389d6f2d8392575d31629bdd8591d602fafc",
+      "experiments/society-001/pilot-plan.json": "f19c604ce6b9c02d7b4ce1c1566e4c3b36440a0281d764c42437a50acbb9ab9d",
+      "experiments/society-001/recall-plan-v1.json": "378eb797d7dae9c0c168d085873bb668c1c4b2271c65610c89730ea37a75f4ae",
+      "experiments/society-001/resident-scheduling-plan.json": "062ef7eea799f914a79170d746186d3dd362567cce8b0775f76ed600024011f0",
+      "experiments/society-001/resource-review.json": "debed0e67bd0a64fb12cacdae652fd8edbce707d1cbd85605c29b30ce55de005",
+      "society/__init__.py": "d844a757612ee89c64b6fd2ab37fd54205435996c4260f6aa09ee0d5087742ed",
+      "society/__main__.py": "b6d74130195ee6ccb9a095774c02b399c9210d0d769cb61f3397a40ebddb3d94",
+      "society/affordances.py": "96de32a85da924a34aa35b3b0ab1af2ebb9560ef68af20ad5aa9ef310c62139d",
+      "society/archive.py": "a108a6dfb2c71c466d6372d20b01fa836bd712b9645dd2267d4f0b01725871dd",
+      "society/cognition.py": "230117f3e6b193acedf75a7386a0aece7633ef11c2fe4f9965237d53fbd43ecb",
+      "society/controls.py": "7a7b4bd44f0d39e8b67cfe5463f1bf5c9610e55d82ac2da46f8d0a1b58ff87e3",
+      "society/inference.py": "8672c826ab4840e7ce6232a222086f84f49431fa36f7912801262c16c2884f04",
+      "society/memory.py": "5fd0006b01f0f004b887cdfce280008140f2861106051cbd84b497ee2b2effb4",
+      "society/metrics.py": "45811cbd5399d1c612f992853972bb1732bdf439c840dd89886beffdc5392185",
+      "society/observatory.py": "7c8c9bb3a58e8a2f03b08b85542b9c13b95dbb0c956c682d15a347f22cec6c00",
+      "society/parsing.py": "8f059e6ea408fa50beebe55895b2402fe77ccdfe697d204c7e78ac66338b0cf5",
+      "society/probes.py": "3447a9d5e9f2a2972687acb60b4b0f480416a6629d9bd5ca3e2b57b80e08a080",
+      "society/records.py": "754b000701a16053ca78688c4757c428dd527baf220b71afe20b11aab04ad014",
+      "society/recovery.py": "e990d9dc2f46b04b26694361ea01e79a6733e45b5a144b0eaa1ec81adcaefb30",
+      "society/runner.py": "119e8eb748b54d451292e056d4787a89d0ff7ae82295fea926bb1780f1f32faa",
+      "society/scenarios.py": "41dffece8d80779cebb776f6f27b94cf60308b2860a01d5a4ec36f5fe9a976d3",
+      "society/schema.py": "e80f048cd8af692f3781b1e2070e1d3b06dc238bd96a1d083d6c64927d968a6a",
+      "society/world.py": "16056c99c1ba351538b6396e8743b47dc016dfea5a2adbdba904c936246c8524"
+    },
+    "git_commit": "360b397a69dfc5715f71253b30deb236a6ac5be0",
+    "source_sha256": "1a6e3f5fb2818d22080de6f7a98e6bc0e365e59301234b95b5567f43611ecb5d",
+    "working_tree_status": ""
+  },
+  "source_kind": "scripted_control",
+  "start_round": 0,
+  "stop_when_all_incapacitated": true,
+  "training": false
+}
