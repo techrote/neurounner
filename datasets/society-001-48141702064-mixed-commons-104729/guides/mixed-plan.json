@@ -1,0 +1,395 @@
+{
+  "action_interface": "physical_affordances_v1",
+  "checkpoint_cadence": "round",
+  "cognition": {
+    "max_memories": 4,
+    "max_memory_chars": 500,
+    "max_prompt_chars": 22000,
+    "max_prompt_tokens": 1856,
+    "memory_projection": "compact_v1",
+    "prompt_style": "compact_v2"
+  },
+  "declared_before_inference": true,
+  "disposition": "Experimental research / Draft / HOLD",
+  "generation": {
+    "max_tokens": 96,
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "lineage": {
+    "parent_plan": "society-001-affordance-followup-v1",
+    "parent_source": "360b397a69dfc5715f71253b30deb236a6ac5be0",
+    "parent_workflow": 48135748048
+  },
+  "phase": "exploratory",
+  "plan_id": "society-001-mixed-residents-v1",
+  "primary_outcomes": [
+    "Exact actor-to-family routing and pins, startup/termination, no fallback",
+    "Two actually live worker processes and aggregate sampled RSS/PSS; serial requests",
+    "Recorded native outputs and failures, natural stop versus token cap",
+    "Live-resident decisions versus forced waits after incapacity",
+    "Validated physical and free social actions, consumption, project contribution, achieved duration and survivors",
+    "Actual historical-memory exposure, repetition and per-actor histories"
+  ],
+  "purpose": "Qualify genuinely mixed persistent inhabitants routed to the two existing pinned CPU model families, with one process per family and globally serial requests. This is a capability and resource diagnostic, not an estimate of a causal family or social-composition effect.",
+  "qualification": [
+    "Routes are swapped across two independent world seeds; seed and route assignment are jointly changed, so their effects cannot be isolated.",
+    "Both families use a common2048-token context and1856-token input cap; this differs from the earlier LFM4096 condition.",
+    "Physical feasibility is partly enforced by authored per-turn grammar. It is not a model planning achievement.",
+    "RSS is a sampled sum across two workers; PSS is reported separately. Neither is per-inhabitant cost.",
+    "No32-person native campaign is implied.",
+    "All raw outputs, invalid social proposals, incomplete responses and runtime errors remain archived."
+  ],
+  "runs": [
+    {
+      "configuration": "situated",
+      "group": "mixed-commons-104729",
+      "model": "mixed",
+      "population": 4,
+      "rounds": 16,
+      "run_id": "mixed-v1-commons-104729",
+      "runtime": {
+        "routes": {
+          "a01": "lfm",
+          "a02": "sprocket",
+          "a03": "lfm",
+          "a04": "sprocket"
+        }
+      },
+      "scenario": "commons",
+      "seed": 104729,
+      "stop_when_all_incapacitated": true,
+      "wall_budget_seconds": 3300
+    },
+    {
+      "configuration": "situated",
+      "group": "mixed-commons-130363",
+      "model": "mixed",
+      "population": 4,
+      "rounds": 16,
+      "run_id": "mixed-v1-commons-130363",
+      "runtime": {
+        "routes": {
+          "a01": "sprocket",
+          "a02": "lfm",
+          "a03": "sprocket",
+          "a04": "lfm"
+        }
+      },
+      "scenario": "commons",
+      "seed": 130363,
+      "stop_when_all_incapacitated": true,
+      "wall_budget_seconds": 3300
+    }
+  ],
+  "runtime": {
+    "cache_prompt": false,
+    "context": 2048,
+    "json_schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "wait"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "move"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "gather"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water",
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "consume"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "give"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water",
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "build"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "resource",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "say"
+            },
+            "claim": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "maxLength": 96,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maxLength": 240,
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "value"
+              ],
+              "type": "object"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "promise"
+            },
+            "amount": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "deadline": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "resource": {
+              "enum": [
+                "food",
+                "water",
+                "wood",
+                "stone"
+              ],
+              "type": "string"
+            },
+            "target": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "resource",
+            "amount",
+            "deadline"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "believe"
+            },
+            "key": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            },
+            "source": {
+              "maxLength": 96,
+              "minLength": 1,
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "maxLength": 240,
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "key",
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "title": "Society action shape only; physical validation remains authoritative"
+    },
+    "slots": 1,
+    "threads": 4
+  },
+  "scheduler_contract": {
+    "fallback": false,
+    "family_workers": [
+      "lfm",
+      "sprocket"
+    ],
+    "logical_inhabitants": 4,
+    "maximum_simultaneous_generation": 1,
+    "resident_model_processes": 2,
+    "routing_source": "exact final user JSON current_observation.agent.id"
+  },
+  "schema": "society-campaign-plan-v1"
+}
