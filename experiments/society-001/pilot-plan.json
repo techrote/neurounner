@@ -1,0 +1,22 @@
+{
+  "schema": "society-campaign-plan-v1",
+  "plan_id": "society-001-pilot-v1",
+  "phase": "exploratory",
+  "declared_before_society_inference": true,
+  "purpose": "Qualify the executable world/inference/recording slice and reveal syntax, grounding, context and latency failures before freezing the longer campaign.",
+  "models": ["lfm", "sprocket"],
+  "scenario_ids": ["commons"],
+  "configurations": ["minimal", "episodic", "situated"],
+  "seed": 104729,
+  "population": 4,
+  "rounds": 2,
+  "generation": {"max_tokens": 96, "temperature": 0.7, "top_p": 0.95},
+  "runtime": {"threads": 4, "context": 4096, "slots": 1, "cache_prompt": false},
+  "cognition": {"max_prompt_tokens": 3072, "max_memories": 6},
+  "action_decoding": "unconstrained free generation; a whole-reply JSON fence may be removed as an explicitly recorded syntactic repair",
+  "controls": ["wait", "cooperative", "selfish", "random"],
+  "control_rounds": 16,
+  "metrics": ["raw_single_object_syntax", "world_action_acceptance", "rejection_reasons", "natural_termination_vs_cap", "inference_failures", "latency", "prompt_tokens", "completion_tokens", "RSS", "world_goals", "replay_integrity"],
+  "stop_rule": "Stop a lane after persistent infrastructure failure; preserve all partial records. Slow throughput can reduce exploratory combinations, never erase a failed lane. Freeze a feasible full plan after pilot qualification.",
+  "interpretation": "Exploratory outcomes guide source and prompt corrections. No confirmatory behavioural claim, learned identity, usable-village admission or training follows. Any grammar, cache, prompt or runtime change receives a separate recorded condition and source identity."
+}

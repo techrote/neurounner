@@ -1,0 +1,223 @@
+"""Local CPU execution, control cohorts, replay, archive and observatory CLI."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import sys
+from pathlib import Path
+
+from .records import file_digest, read_json
+
+
+def emit(value):
+    print(json.dumps(value, ensure_ascii=False, sort_keys=True), flush=True)
+
+
+def _adapter(args, *, model=None, log_dir=None, settings=None):
+    from .inference import ResidentLlamaAdapter
+    settings = settings or {}
+    return ResidentLlamaAdapter(
+        model or args.model, cache_dir=args.cache_dir,
+        log_dir=log_dir or Path(args.out).parent / "runtime-logs" / args.run_id,
+        threads=settings.get("threads", args.threads),
+        context=settings.get("context", args.context),
+        slots=settings.get("slots", 1),
+        cache_prompt=settings.get("cache_prompt", args.cache_prompt),
+        timeout_seconds=settings.get("timeout_seconds", 120),
+        json_schema=settings.get("json_schema"),
+    )
+
+
+def command_run(args):
+    from .runner import run_experiment, verify_run
+    from .scenarios import get_scenario
+    checkpoint = None
+    parent = None
+    scenario = get_scenario(args.scenario)
+    if args.continue_from:
+        parent_path = Path(args.continue_from)
+        verify_run(parent_path)
+        previous = read_json(parent_path / "run.json")
+        checkpoint = read_json(parent_path / "checkpoint.json")
+        previous_status = read_json(parent_path / "run_status.json")
+        if previous_status["status"] != "complete":
+            raise ValueError("continuation requires a complete round-boundary run; retain interrupted evidence separately")
+        scenario = previous["scenario"]
+        args.population = previous["population"]
+        parent = {"run_id": previous["run_id"], "run_file_sha256": file_digest(parent_path / "run.json"),
+                  "last_record_sha256": previous_status["last_record_sha256"],
+                  "checkpoint_sha256": file_digest(parent_path / "checkpoint.json")}
+    context = _adapter(args) if args.model else contextlib.nullcontext(None)
+    with context as adapter:
+        result = run_experiment(
+            args.out, run_id=args.run_id, scenario=scenario, seed=args.seed,
+            population=args.population, rounds=args.rounds, configuration=args.configuration,
+            adapter=adapter, control_policy=args.control,
+            identity_neutral=args.identity_neutral, memory_disabled=args.memory_disabled,
+            max_tokens=args.max_tokens, temperature=args.temperature, top_p=args.top_p,
+            max_memories=args.max_memories, max_prompt_tokens=args.max_prompt_tokens,
+            phase=args.phase, initial_checkpoint=checkpoint, parent_run=parent,
+            wall_budget_seconds=args.wall_budget_seconds, progress=emit,
+            stop_when_all_incapacitated=args.stop_when_all_incapacitated,
+        )
+    emit({"run_id": result["metadata"]["run_id"], "status": result["status"],
+          "verification": verify_run(args.out), "output": str(args.out)})
+
+
+def command_campaign(args):
+    from .runner import run_experiment, verify_run
+    from .scenarios import get_scenario
+    plan = read_json(args.plan)
+    if plan.get("schema") != "society-campaign-plan-v1" or not isinstance(plan.get("runs"), list):
+        raise ValueError("campaign requires an explicit frozen runs list")
+    runs = plan["runs"]
+    run_ids = [row["run_id"] for row in runs]
+    if len(set(run_ids)) != len(run_ids):
+        raise ValueError("campaign has duplicate run IDs")
+    selected = set(args.only.split(",")) if args.only else set(run_ids)
+    if selected - set(run_ids):
+        raise ValueError("unknown selected run ID")
+    if args.dry_run:
+        emit({"plan_id": plan["plan_id"], "plan_sha256": file_digest(args.plan),
+              "runs": [r for r in runs if r["run_id"] in selected]})
+        return
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    adapter = None
+    adapter_key = None
+    completed = []
+    try:
+        for spec in runs:
+            if spec["run_id"] not in selected:
+                continue
+            if args.lane and (spec.get("model") or "controls") != args.lane:
+                continue
+            destination = out / spec["run_id"]
+            if destination.exists():
+                if args.skip_verified_complete:
+                    old = read_json(destination / "run.json")
+                    result = verify_run(destination)
+                    if result["run_status"] == "complete" and old.get("plan_sha256") == file_digest(args.plan):
+                        emit({"run_id": spec["run_id"], "already_verified": True})
+                        continue
+                raise FileExistsError(f"run exists; never replace raw evidence: {destination}")
+            runtime = {**plan.get("runtime", {}), **spec.get("runtime", {})}
+            model = spec.get("model")
+            key = (model, json.dumps(runtime, sort_keys=True)) if model else None
+            if key != adapter_key:
+                if adapter is not None:
+                    adapter.close()
+                    adapter = None
+                adapter_key = key
+                if model:
+                    adapter = _adapter(args, model=model,
+                                       log_dir=out / "runtime-logs" / spec["run_id"], settings=runtime)
+                    adapter.start()
+            controls = {**plan.get("generation", {}), **spec.get("generation", {})}
+            cognition = {**plan.get("cognition", {}), **spec.get("cognition", {})}
+            result = run_experiment(
+                destination, run_id=spec["run_id"], scenario=get_scenario(spec["scenario"]),
+                seed=spec["seed"], population=spec.get("population", 4),
+                rounds=spec.get("rounds", 12), configuration=spec.get("configuration", "situated"),
+                adapter=adapter, control_policy=spec.get("control"),
+                identity_neutral=spec.get("identity_neutral", False),
+                memory_disabled=spec.get("memory_disabled", False),
+                phase=spec.get("phase", plan.get("phase", "exploratory")),
+                plan_id=plan["plan_id"], plan_sha256=file_digest(args.plan),
+                progress=emit, wall_budget_seconds=spec.get("wall_budget_seconds"),
+                stop_when_all_incapacitated=spec.get("stop_when_all_incapacitated", False),
+                **controls, **cognition,
+            )
+            verified = verify_run(destination)
+            completed.append(spec["run_id"])
+            emit({"run_id": spec["run_id"], "status": result["status"], "verification": verified})
+    finally:
+        if adapter is not None:
+            adapter.close()
+    emit({"campaign": plan["plan_id"], "completed_runs": completed})
+
+
+def parser():
+    root = argparse.ArgumentParser(description=__doc__)
+    commands = root.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="execute one real-model or labelled control society")
+    run.add_argument("--out", required=True)
+    run.add_argument("--run-id", required=True)
+    mode = run.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--model", choices=("lfm", "sprocket"))
+    mode.add_argument("--control", choices=("wait", "random", "cooperative", "selfish"))
+    run.add_argument("--scenario", default="commons", choices=("commons", "crossroads", "storm"))
+    run.add_argument("--seed", type=int, default=104729)
+    run.add_argument("--population", type=int, default=4)
+    run.add_argument("--rounds", type=int, default=12)
+    run.add_argument("--configuration", choices=("minimal", "episodic", "situated"), default="situated")
+    run.add_argument("--identity-neutral", action="store_true")
+    run.add_argument("--memory-disabled", action="store_true")
+    run.add_argument("--max-tokens", type=int, default=96)
+    run.add_argument("--temperature", type=float, default=0.7)
+    run.add_argument("--top-p", type=float, default=0.95)
+    run.add_argument("--max-memories", type=int, default=6)
+    run.add_argument("--max-prompt-tokens", type=int, default=3072)
+    run.add_argument("--phase", default="exploratory")
+    run.add_argument("--continue-from", help="verified complete parent run; creates a separate linked continuation")
+    run.add_argument("--wall-budget-seconds", type=float)
+    run.add_argument("--stop-when-all-incapacitated", action="store_true")
+    run.set_defaults(func=command_run)
+    campaign = commands.add_parser("campaign", help="run an explicit predeclared campaign plan")
+    campaign.add_argument("--plan", required=True)
+    campaign.add_argument("--out", required=True)
+    campaign.add_argument("--only", help="comma-separated predeclared run IDs")
+    campaign.add_argument("--lane", choices=("lfm", "sprocket", "controls"))
+    campaign.add_argument("--dry-run", action="store_true")
+    campaign.add_argument("--skip-verified-complete", action="store_true")
+    campaign.set_defaults(func=command_campaign)
+    for cmd in (run, campaign):
+        cmd.add_argument("--cache-dir", default=str(Path.cwd() / ".cache/neurounner"))
+        cmd.add_argument("--threads", type=int, default=4)
+        cmd.add_argument("--context", type=int, default=2048)
+        cmd.add_argument("--cache-prompt", action="store_true")
+    verify = commands.add_parser("verify", help="verify records and replay physical transitions without inference")
+    verify.add_argument("runs", nargs="+")
+    verify.add_argument("--hash-only", action="store_true")
+    def verify_command(args):
+        from .runner import verify_run
+        for item in args.runs:
+            emit({"run": item, **verify_run(item, replay=not args.hash_only)})
+    verify.set_defaults(func=verify_command)
+    view = commands.add_parser("observatory", help="export a self-contained offline replay/comparison viewer")
+    view.add_argument("runs", nargs="+")
+    view.add_argument("--out", required=True)
+    view.add_argument("--title", default="NEUROUNNER · Synthetic societies")
+    def view_command(args):
+        from .observatory import render_observatory
+        emit({"observatory": str(render_observatory(args.runs, args.out, title=args.title))})
+    view.set_defaults(func=view_command)
+    archive = commands.add_parser("archive", help="promote exact run bytes into the mandatory durable dataset layout")
+    archive.add_argument("runs", nargs="+")
+    archive.add_argument("--out", required=True)
+    def archive_command(args):
+        from .archive import archive_runs
+        emit(archive_runs(args.runs, args.out))
+    archive.set_defaults(func=archive_command)
+    audit = commands.add_parser("audit-archive", help="verify every durable dataset byte and scientific run")
+    audit.add_argument("dataset")
+    def audit_command(args):
+        from .archive import audit_archive
+        emit(audit_archive(args.dataset))
+    audit.set_defaults(func=audit_command)
+    return root
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        args.func(args)
+    except (ValueError, FileExistsError, FileNotFoundError) as exc:
+        emit({"error": str(exc), "type": type(exc).__name__})
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
