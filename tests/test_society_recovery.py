@@ -20,13 +20,15 @@ def source_hashes(root):
 
 class InterruptedFixture:
     """Explicitly authored no-model fixture; it deliberately has no final status."""
-    def __init__(self, root, *, initial_checkpoint=None):
+    def __init__(self, root, *, initial_checkpoint=None, error_encoding=None):
         self.root = root
         root.mkdir()
         scenario = get_scenario('storm')
         self.metadata = {'schema': 'society-run-v1', 'run_id': 'recovery-fixture', 'scenario': scenario,
                          'scenario_id': 'storm', 'seed': 23, 'population': 4, 'rounds': 3,
                          'source_kind': 'scripted_control', 'model': None, 'initial_checkpoint': initial_checkpoint}
+        if error_encoding is not None:
+            self.metadata['generation_error_encoding'] = error_encoding
         self.world = (World.from_checkpoint(initial_checkpoint) if initial_checkpoint is not None
                       else World.from_scenario(scenario, seed=23, population=4))
         write_json(root / 'run.json', self.metadata)
@@ -36,23 +38,26 @@ class InterruptedFixture:
         self.requests = ShardedWriter(root, 'requests')
         self.query_number = 0
 
-    def request(self, actor='a01', raw='{"action":"wait"}', *, response=True):
+    def request(self, actor='a01', raw='{"action":"wait"}', *, response=True, error=None):
         self.query_number += 1
         request_id = f'recovery-fixture:q{self.query_number:06d}'
         observation = self.world.observe(actor)
         request = {'messages': [{'role': 'user', 'content': json.dumps(observation, sort_keys=True)}],
                    'seed': 23, 'max_tokens': 32, 'temperature': 0.0, 'top_p': 1.0}
-        generation = {'raw_text': raw, 'error': None, 'finish_reason': 'scripted_control', 'model_generated': False}
+        generation = {'raw_text': raw, 'error': error, 'finish_reason': 'scripted_control', 'model_generated': False}
         identity = {'request_id': request_id, 'actor_id': actor, 'round': self.world.round, 'source_kind': 'scripted_control'}
         self.requests.append({'kind': 'request_started', **identity, 'request': request})
         if response:
             self.requests.append({'kind': 'response_received', **identity, 'generation': generation})
         return request_id, request, generation, observation
 
-    def action(self, actor='a01', raw='{"action":"wait"}'):
-        request_id, request, generation, observation = self.request(actor, raw)
+    def action(self, actor='a01', raw='{"action":"wait"}', *, error=None, error_text=None):
+        request_id, request, generation, observation = self.request(actor, raw, error=error)
         before = self.world.state_hash()
         parsed = parse_action(raw)
+        if error is not None:
+            parsed = {**parsed, 'action': None, 'raw_valid': False,
+                      'error': 'generation_error: ' + error_text, 'repaired': False}
         receipt = self.world.step(actor, parsed['action'], raw_response=raw,
                                   parse_error=parsed['error'] if parsed['action'] is None else None)
         self.events.append({'tick': self.world.round, 'actor_id': actor, 'source_kind': 'scripted_control',
@@ -240,6 +245,33 @@ class RecoveryTests(unittest.TestCase):
             write_json(root / 'run.json', imported)
             with self.assertRaisesRegex(RecoveryError, 'differs from declared'):
                 recover_run_checkpoint(root)
+
+
+    def test_error_dictionary_prefix_recovers_with_declared_and_legacy_encoding(self):
+        # Deliberately authored adapter-error fixtures, with expected wire text
+        # independent of the implementation's generation_error_text helper.
+        cases = [
+            ("canonical-json-v1", '{"message":"no response","type":"FixtureTimeout"}'),
+            (None, "{'type': 'FixtureTimeout', 'message': 'no response'}"),
+        ]
+        for encoding, error_text in cases:
+            with self.subTest(encoding=encoding), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp) / 'original'
+                fixture = InterruptedFixture(root, error_encoding=encoding)
+                fixture.action('a01', '', error={'type': 'FixtureTimeout', 'message': 'no response'},
+                               error_text=error_text)
+                expected = fixture.world.checkpoint()
+                fixture.close()
+                # Files are sorted JSON, so dictionary insertion order differs
+                # from the original legacy native error before serialization.
+                before = source_hashes(root)
+                result = recover_run_checkpoint(root)
+                self.assertEqual(expected, result['checkpoint'])
+                self.assertEqual(['a01'], result['report']['acted_this_round'])
+                self.assertEqual(1, result['report']['applied_action_events'])
+                self.assertEqual([], result['report']['unapplied_responses'])
+                self.assertFalse(result['report']['model_inference_executed'])
+                self.assertEqual(before, source_hashes(root))
 
     def test_source_changes_during_recovery_refuse(self):
         with tempfile.TemporaryDirectory() as temp:

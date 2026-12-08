@@ -13,6 +13,7 @@ from typing import Any
 
 from .parsing import parse_action
 from .records import digest, verify_chain, write_json
+from .runner import generation_error_text
 from .world import World
 
 
@@ -232,7 +233,9 @@ def recover_run_checkpoint(run_dir: str | Path, out_checkpoint: str | Path | Non
                 parsed = parse_action(raw)
                 if event['generation'].get('error'):
                     parsed = {**parsed, 'action': None, 'raw_valid': False,
-                              'error': 'generation_error: ' + str(event['generation']['error']), 'repaired': False}
+                              'error': 'generation_error: ' + generation_error_text(
+                                  event['generation']['error'], metadata.get('generation_error_encoding', 'python-dict-v0')),
+                              'repaired': False}
                 if parsed != event['parse'] or parsed.get('action') != event['proposed_action']:
                     raise RecoveryError(f'parse/proposal mismatch at event {index}')
                 receipt = world.step(event['actor_id'], parsed.get('action'), raw_response=raw,
