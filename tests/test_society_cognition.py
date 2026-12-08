@@ -3,7 +3,10 @@ import copy
 import json
 import unittest
 
-from society.cognition import PromptBudgetError, build_prompt, retrieve_memories, seed_for_turn
+from society.cognition import (
+    ACTION_INSTRUCTIONS, COMPACT_ACTION_INSTRUCTIONS, PromptBudgetError,
+    build_prompt, retrieve_memories, seed_for_turn,
+)
 from society.parsing import parse_action
 
 
@@ -32,7 +35,114 @@ def memories():
     ]
 
 
+def generated_observation_memory():
+    canonical = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"))
+    resources, inventory = {"food": 2, "wood": 4}, {"food": 1, "wood": 0}
+    needs = {"health": 6, "hunger": 2, "thirst": 3}
+    neighbors = ["square", "grove"]
+    projects = [{"id": "bridge", "complete": False, "requirements": {"wood": 4}}]
+    return {"id": "a0:m000001", "actor_id": "a0", "tick": 5, "kind": "observation",
+            "source": "environment", "sha256": "archival-reference",
+            "content": f"Round 2: at forest; resources {canonical(resources)}; own inventory {canonical(inventory)}; needs {canonical(needs)}. Neighbors {canonical(neighbors)}; local projects {canonical(projects)}.",
+            "provenance": {"authority": "direct_observation", "event_id": "e3",
+                           "observed_facts": {"resource:forest:food": 2, "resource:forest:wood": 4,
+                                              "inventory:a0:food": 1, "inventory:a0:wood": 0,
+                                              "location:a0": "forest"},
+                           "observed_neighbors": neighbors, "observed_projects": projects}}
+
+
 class CognitionTests(unittest.TestCase):
+    def test_compact_memory_deduplicates_only_verified_redundant_observation_fields(self):
+        row = generated_observation_memory()
+        before = copy.deepcopy(row)
+        packet = build_prompt(observation(), [row], memory_projection="compact_v1")
+        selected = packet["selected_memories"][0]
+        self.assertEqual(selected["provenance"], row["provenance"])
+        self.assertEqual(selected["round"], 2)
+        self.assertEqual(selected["content"], {"observed_needs": {"health": 6, "hunger": 2, "thirst": 3}})
+        for field in ("id", "tick", "source", "kind"):
+            self.assertEqual(selected[field], row[field])
+        receipt = packet["retrieval"]["projection_receipts"][0]
+        self.assertEqual(receipt["method"], "deduplicated_generated_observation")
+        self.assertTrue(receipt["included_in_prompt"])
+        self.assertFalse(receipt["verbatim_content_preserved"])
+        self.assertEqual(row, before)
+
+    def test_compact_memory_falls_back_without_clipping_unknown_or_conflicting_content(self):
+        base = generated_observation_memory()
+        for change in ("unknown_suffix", "testimony", "mismatched_fact", "duplicate_field"):
+            row = copy.deepcopy(base)
+            if change == "unknown_suffix":
+                row["content"] += " Extra historical fact." * 30
+            elif change == "testimony":
+                row["kind"] = "testimony"
+            elif change == "mismatched_fact":
+                row["provenance"]["observed_facts"]["inventory:a0:wood"] = False
+            else:
+                row["content"] = row["content"].replace('{"food":2,"wood":4}', '{"food":9,"food":2,"wood":4}')
+            packet = build_prompt(observation(), [row], max_memory_chars=32,
+                                  memory_projection="compact_v1")
+            self.assertEqual(packet["selected_memories"][0]["content"], row["content"])
+            self.assertEqual(packet["retrieval"]["projection_receipts"][0]["method"], "full_content_fallback")
+            self.assertFalse(packet["retrieval"]["rankings"][0]["content_truncated"])
+
+    def test_compact_memory_budget_measures_exposed_fields_and_retains_raw_reference(self):
+        row = generated_observation_memory()
+        counter = lambda messages: sum(len(message["content"].encode()) for message in messages)
+        compact = build_prompt(observation(), [row], memory_projection="compact_v1", count_tokens=counter)
+        budget = compact["retrieval"]["prompt_tokens"]
+        full = build_prompt(observation(), [row], memory_projection="full_v1",
+                            count_tokens=counter, max_prompt_tokens=budget)
+        self.assertEqual(full["selected_memories"], [])
+        self.assertEqual(full["retrieval"]["budget_removed_ids"], [row["id"]])
+        self.assertEqual(compact["retrieval"]["selected_count"], 1)
+        self.assertEqual(len(compact["retrieval"]["projection_receipts"][0]["input_record_sha256"]), 64)
+        with self.assertRaises(ValueError):
+            build_prompt(observation(), [row], memory_projection="summary_guess")
+
+    def test_legacy_prompt_remains_default_and_style_is_explicit(self):
+        default = build_prompt(observation(), memories())
+        explicit = build_prompt(observation(), memories(), prompt_style="explicit_v1")
+        self.assertEqual(default, explicit)
+        self.assertTrue(default["messages"][0]["content"].startswith(ACTION_INSTRUCTIONS + "\n"))
+        self.assertEqual(default["retrieval"]["prompt_style"], "explicit_v1")
+        with self.assertRaises(ValueError):
+            build_prompt(observation(), memories(), prompt_style="automatic")
+
+    def test_compact_style_removes_example_placeholders_without_changing_evidence(self):
+        source, rows = observation(), memories()
+        before = copy.deepcopy((source, rows))
+        for profile in ("minimal", "episodic", "situated"):
+            old = build_prompt(source, rows, profile)
+            new = build_prompt(source, rows, profile, prompt_style="compact_v2")
+            self.assertEqual(old["messages"][1], new["messages"][1])
+            self.assertEqual(old["projected_observation"], new["projected_observation"])
+            self.assertEqual(old["selected_memories"], new["selected_memories"])
+            self.assertEqual([m["role"] for m in new["messages"]], ["system", "user"])
+            self.assertEqual(new["retrieval"]["prompt_style"], "compact_v2")
+            self.assertNotEqual(old["prompt_sha256"], new["prompt_sha256"])
+            for placeholder in ("location_id", "agent_id", "project_id", "memory_id", "fact_key"):
+                self.assertNotIn(placeholder, new["messages"][0]["content"])
+        self.assertEqual((source, rows), before)
+        for name in ("wait", "move", "gather", "consume", "give", "build", "say", "promise", "believe"):
+            self.assertIn("\n" + name + ":", COMPACT_ACTION_INSTRUCTIONS)
+
+    def test_compact_budget_uses_the_complete_selected_style(self):
+        # Deliberately a byte counter, not a claim about either native tokenizer.
+        def counter(messages):
+            return sum(len(row["content"].encode("utf-8")) for row in messages)
+        compact_base = build_prompt(observation(), [], prompt_style="compact_v2", count_tokens=counter)
+        legacy_base = build_prompt(observation(), [], count_tokens=counter)
+        budget = compact_base["retrieval"]["prompt_tokens"]
+        self.assertLess(budget, legacy_base["retrieval"]["prompt_tokens"])
+        packet = build_prompt(observation(), memories(), prompt_style="compact_v2",
+                              count_tokens=counter, max_prompt_tokens=budget)
+        self.assertEqual(packet["retrieval"]["prompt_tokens"], counter(packet["messages"]))
+        self.assertEqual(packet["selected_memories"], [])
+        self.assertEqual(set(packet["retrieval"]["budget_removed_ids"]), {"old-salient", "new"})
+        with self.assertRaises(PromptBudgetError):
+            build_prompt(observation(), [], count_tokens=counter, max_prompt_tokens=budget)
+
     def test_profiles_expose_distinct_scaffolding_without_mutating_authority(self):
         source = observation()
         before = copy.deepcopy(source)

@@ -26,6 +26,8 @@ class FixtureAdapter:
         reply = next(self.replies)
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, dict):
+            return reply
         return {"raw_text": reply, "error": None, "finish_reason": "stop",
                 "generation_requested": True, "model_output_received": True,
                 "completion_tokens": 4, "prompt_tokens": 100, "latency_seconds": .01,
@@ -33,6 +35,63 @@ class FixtureAdapter:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_auto_prompt_budget_reserves_output_inside_actual_context(self):
+        adapter = FixtureAdapter(['{"action":"wait"}'])
+        adapter.context = 2048
+        with tempfile.TemporaryDirectory() as temp:
+            result = run_experiment(Path(temp)/"auto", run_id="fixture-auto-budget",
+                                    scenario=get_scenario("commons"), seed=7, population=1,
+                                    rounds=1, adapter=adapter, max_tokens=96)
+            self.assertEqual(result["metadata"]["cognition"]["max_prompt_tokens"], 1936)
+            with self.assertRaisesRegex(ValueError, "per-slot context"):
+                run_experiment(Path(temp)/"oversized", run_id="fixture-too-large",
+                               scenario=get_scenario("commons"), seed=7, population=1,
+                               rounds=1, adapter=adapter, max_prompt_tokens=2000, max_tokens=96)
+            self.assertFalse((Path(temp)/"oversized").exists())
+
+    def test_partial_round_continuation_does_not_repeat_applied_actor(self):
+        from society.world import World
+        config = get_scenario("commons")
+        world = World.from_scenario(config, 31, 2)
+        world.step("a01", {"action": "wait"}, raw_response='{"action":"wait"}')
+        with tempfile.TemporaryDirectory() as temp:
+            run_experiment(temp, run_id="fixture-partial", scenario=config, seed=31,
+                           population=2, rounds=1, control_policy="wait", initial_checkpoint=world.checkpoint())
+            actions = [e for e in iter_records(temp) if e["source_kind"] != "environment"]
+            self.assertEqual([e["actor_id"] for e in actions], ["a02"])
+            self.assertTrue(verify_run(temp)["replayed"])
+            self.assertEqual(read_json(Path(temp)/"final_state.json")["turn"], 2)
+
+    def test_checkpoint_cadence_preserves_every_applied_transition(self):
+        with tempfile.TemporaryDirectory() as temp:
+            paths = [Path(temp)/name for name in ("turn", "round")]
+            for path in paths:
+                run_experiment(path, run_id="fixture-"+path.name, scenario=get_scenario("storm"), seed=31,
+                               population=4, rounds=3, control_policy="cooperative", checkpoint_cadence=path.name)
+                self.assertTrue(verify_run(path)["replayed"])
+            self.assertEqual((paths[0]/"checkpoint.json").read_bytes(), (paths[1]/"checkpoint.json").read_bytes())
+            self.assertEqual([r["validation"] for r in iter_records(paths[0])],
+                             [r["validation"] for r in iter_records(paths[1])])
+
+    def test_checkpoint_world_identity_cannot_be_mislabelled(self):
+        from society.world import World
+        checkpoint = World.from_scenario(get_scenario("storm"), 7, 2).checkpoint()
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ValueError, "scenario/seed"):
+                run_experiment(temp, run_id="fixture-wrong-world", scenario=get_scenario("commons"), seed=7,
+                               population=2, rounds=1, control_policy="wait", initial_checkpoint=checkpoint)
+
+    def test_native_dictionary_error_survives_sorted_json_roundtrip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw = {"raw_text": "", "error": {"type": "OSError", "message": "worker disconnected"},
+                   "finish_reason": "error", "generation_requested": True, "model_output_received": False}
+            run_experiment(temp, run_id="fixture-dict-error", scenario=get_scenario(), seed=3,
+                           population=1, rounds=1, adapter=FixtureAdapter([raw]))
+            self.assertTrue(verify_run(temp)["replayed"])
+            record = next(iter_records(temp))
+            self.assertEqual(record["generation"]["error"], raw["error"])
+            self.assertEqual(record["parse"]["error"], 'generation_error: {"message":"worker disconnected","type":"OSError"}')
+
     def test_invalid_raw_and_impossible_action_both_survive_and_replay(self):
         with tempfile.TemporaryDirectory() as temp:
             adapter = FixtureAdapter(["not JSON at all", '{"action":"give","target":"a02","resource":"stone","amount":3}'])

@@ -11,7 +11,7 @@ import math
 import re
 from typing import Any, Iterable
 
-SCHEMA = "society-metrics-v2"
+SCHEMA = "society-metrics-v3"
 SOURCE_KINDS = ("model", "scripted_control")
 
 
@@ -242,15 +242,46 @@ def _belief_summary(state: dict) -> dict:
 def _memory_metrics(events: list[dict]) -> dict:
     retrieved = valid_ids = checked_ids = provenance_missing = 0
     by_kind, retrieval_counts = Counter(), []
+    logical_turns = measured_turns = request_turns = request_selected_turns = 0
+    received_turns = received_selected_turns = available_turns = 0
+    memory_enabled_available_turns = enabled_available_selected_turns = 0
+    budget_measured_turns = budget_omissions = budget_empty_turns = 0
+    available_counts = []
     for event in events:
         if event.get("source_kind") != "model":
             continue
-        memories = event.get("retrieved_memories") or []
+        logical_turns += 1
+        memories = event.get("retrieved_memories")
         ids = event.get("retrieved_memory_ids")
-        if ids is None:
+        recorded = isinstance(ids, list) or isinstance(memories, list)
+        memories = memories if isinstance(memories, list) else []
+        if not isinstance(ids, list):
             ids = [m.get("id") for m in memories if isinstance(m, dict) and m.get("id")]
-        retrieval_counts.append(float(len(ids)))
+        if recorded:
+            measured_turns += 1
+            retrieval_counts.append(float(len(ids)))
         retrieved += len(ids)
+        retrieval = event.get("retrieval") or {}
+        available = retrieval.get("available_count")
+        if type(available) is int and available >= 0:
+            available_counts.append(float(available))
+            available_turns += available > 0
+            enabled = retrieval.get("method") not in (None, "none") and not retrieval.get("memory_disabled")
+            if enabled and available > 0 and recorded:
+                memory_enabled_available_turns += 1
+                enabled_available_selected_turns += bool(ids)
+        omitted = retrieval.get("budget_removed_ids")
+        if isinstance(omitted, list):
+            budget_measured_turns += 1
+            budget_omissions += len(omitted)
+            budget_empty_turns += bool(omitted) and not ids and recorded
+        has_request = bool((event.get("request") or {}).get("messages"))
+        if has_request and recorded:
+            request_turns += 1
+            request_selected_turns += bool(ids)
+            if (event.get("generation") or {}).get("model_output_received") is True:
+                received_turns += 1
+                received_selected_turns += bool(ids)
         for memory in memories:
             if not isinstance(memory, dict):
                 provenance_missing += 1
@@ -263,13 +294,23 @@ def _memory_metrics(events: list[dict]) -> dict:
             checked_ids += len(ids)
             valid_ids += sum(i in set(eligible) for i in ids)
     return {
-        "retrieved_memory_records": retrieved,
+        "retrieved_memory_records": retrieved if measured_turns else None,
+        "selection_record_coverage": ratio(measured_turns, logical_turns),
         "retrieval_count_per_model_turn": _distribution(retrieval_counts),
+        "available_memory_count_per_model_turn": _distribution(available_counts),
+        "turns_with_available_memory": available_turns if available_counts else None,
+        "archived_requests_with_selected_memory": ratio(request_selected_turns, request_turns),
+        "received_outputs_with_selected_memory": ratio(received_selected_turns, received_turns),
+        "enabled_available_turns_with_selected_memory": ratio(enabled_available_selected_turns, memory_enabled_available_turns),
+        "budget_removed_memory_selections": budget_omissions if budget_measured_turns else None,
+        "turns_with_all_selected_memories_removed_by_budget": budget_empty_turns if budget_measured_turns else None,
+        "configured_memory_without_realized_selection": (
+            enabled_available_selected_turns == 0 if memory_enabled_available_turns else None),
         "retrieved_provenance_kinds": dict(sorted(by_kind.items())),
         "retrieval_membership_precision": ratio(valid_ids, checked_ids),
         "retrieved_records_missing_source_provenance": provenance_missing,
         "semantic_retrieval_precision": None, "memory_retention": None,
-        "note": "Membership requires an explicit eligibility set; retrieval count and context presence do not measure relevance or remembered understanding.",
+        "note": "Selection and request exposure are manipulation checks, not remembered understanding. A configured episodic profile may deliver zero memories after budget trimming. Archived requests alone do not prove native execution; received-output coverage uses the explicit adapter flag. Membership requires an explicit eligibility set; semantic relevance needs independent labels.",
     }
 
 

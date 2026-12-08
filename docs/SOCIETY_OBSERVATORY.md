@@ -44,7 +44,7 @@ the experiment runner's authority verifier; it does not replay inference.
 ## Metric contract
 
 `society.metrics.compute_metrics(events, initial_state, final_state, metadata)`
-returns `society-metrics-v2`. A rate includes `numerator`, `denominator`, and
+returns `society-metrics-v3`. A rate includes `numerator`, `denominator`, and
 `value`; the value is `null` when its denominator is zero. No missing observation
 is converted to a successful zero-error result.
 
@@ -69,6 +69,7 @@ is converted to a successful zero-error result.
 | False beliefs | Explicit structured `believe` values compared with observer-only facts. Unassessable propositions are excluded from that denominator; no belief is not correct knowledge. |
 | False-belief burden | False / assessable declared propositions in the latest snapshot of each observed round. These are dependent observations. |
 | Retrieval membership | IDs present in an explicitly recorded eligibility set / checked retrieved IDs. It is not semantic relevance. |
+| Realized memory selection | Available memories, exact selections, budget removals, requests containing selected records and received outputs conditioned on those records. A configured memory treatment with no realized selection is explicitly flagged. |
 | Differentiation | Generalized Jensen–Shannon divergence between residents' action distributions, in nats. Includes location, objective and prompt-identity effects. |
 | Disruption | Recorded disruption events and before/after acceptance; causal adaptation remains unmeasured without a matched control. |
 
@@ -76,6 +77,19 @@ Semantic memory retention, semantic retrieval precision, matched-context
 individual consistency and causal adaptation are **null** until an actual
 separately defined probe measures them. Presence in context, word overlap or a
 plausible narrative is not substituted for those outcomes.
+
+Check realized selection before comparing cognitive configurations. The first
+hosted Sprocket pilot configured episodic memory but its 1,536-token input
+budget removed every selected memory. Its episodic and minimal requests were
+identical. That is an interface-budget failure and an undelivered treatment;
+it cannot establish that episodic memory has no behavioral effect. Metrics v3
+records this distinction without changing the archived requests or outcomes.
+
+The viewer also derives request selection coverage directly from its embedded
+events, including older archives whose stored summary predates metrics v3.
+Its comparison table shows memory-bearing request denominators. A visible
+notice identifies a configured retrieval condition whose measured selections
+were all empty. The stored original summary remains available unchanged.
 
 The independent experimental unit is the **run**. Within-run residents, turns
 and tokens are not independent replicates. The module performs no statistical

@@ -26,6 +26,13 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_KEYS = {"lfm": "LFM", "sprocket": "SPROCKET"}
+# Declared limits read directly from the already admitted GGUF bytes. They
+# bound positions per logical server slot, not total KV allocation across slots.
+MODEL_CONTEXT_LIMITS = {"lfm": 128000, "sprocket": 2048}
+CONTEXT_LIMIT_BY_MODEL_SHA = {
+    "bb741ebb106d543e9de114b843a3d3d73d51c74b5801e69da2abde821a0cb3e1": 128000,
+    "edc2ac323a2513fa6f8e3e54adf120243de0f7a6b8cc11b349b3e6ad61494a09": 2048,
+}
 
 
 class InferenceError(RuntimeError):
@@ -87,7 +94,8 @@ def host_info() -> dict[str, Any]:
 
 
 def process_usage(pid: int) -> dict[str, Any]:
-    result: dict[str, Any] = {"pid": pid, "rss_bytes": None, "peak_rss_bytes": None, "cpu_seconds": None}
+    result: dict[str, Any] = {"pid": pid, "rss_bytes": None, "peak_rss_bytes": None,
+                             "pss_bytes": None, "cpu_seconds": None}
     try:
         for line in Path(f"/proc/{pid}/status").read_text().splitlines():
             if line.startswith("VmRSS:"):
@@ -99,6 +107,13 @@ def process_usage(pid: int) -> dict[str, Any]:
         fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
         result["cpu_seconds"] = (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
     except (OSError, ValueError, IndexError):
+        pass
+    try:
+        for line in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines():
+            if line.startswith("Pss:"):
+                result["pss_bytes"] = int(line.split()[1]) * 1024
+                break
+    except (OSError, ValueError):
         pass
     return result
 
@@ -145,29 +160,39 @@ class ResidentLlamaAdapter:
     def __init__(
         self, model_id: str = "lfm", *, cache_dir: str | Path | None = None,
         log_dir: str | Path | None = None, threads: int = 4,
-        context: int = 4096, slots: int = 1, cache_prompt: bool = False,
+        context: int | None = None, slots: int = 1, cache_prompt: bool = False,
         timeout_seconds: float = 120.0, startup_timeout_seconds: float = 120.0,
         json_schema: dict[str, Any] | None = None,
         batch_size: int = 128, ubatch_size: int = 128,
+        checkpoint_min_step: int | None = None, context_checkpoints: int | None = None,
     ) -> None:
         if model_id not in MODEL_KEYS:
             raise ValueError("only existing pinned lfm and sprocket candidates are supported")
+        if context is None:
+            context = min(4096, MODEL_CONTEXT_LIMITS[model_id])
         for name, value, maximum in (("threads", threads, 64), ("slots", slots, 32)):
             if type(value) is not int or not 1 <= value <= maximum:
                 raise ValueError(name + " outside declared bounds")
         if type(context) is not int or not 256 <= context <= 32768:
             raise ValueError("context must be in 256..32768 tokens per slot")
+        if context > MODEL_CONTEXT_LIMITS[model_id]:
+            raise ValueError("context exceeds the pinned model's declared position limit")
         if not math.isfinite(timeout_seconds) or not 1 <= timeout_seconds <= 600:
             raise ValueError("request timeout outside 1..600 seconds")
         if not math.isfinite(startup_timeout_seconds) or not 1 <= startup_timeout_seconds <= 600:
             raise ValueError("startup timeout outside 1..600 seconds")
         if any(type(value) is not int or not 1 <= value <= 4096 for value in (batch_size, ubatch_size)) or ubatch_size > batch_size:
             raise ValueError("batch sizes must be integers in 1..4096 with ubatch <= batch")
+        if checkpoint_min_step is not None and (type(checkpoint_min_step) is not int or not 0 <= checkpoint_min_step <= 32768):
+            raise ValueError("checkpoint_min_step outside 0..32768")
+        if context_checkpoints is not None and (type(context_checkpoints) is not int or not 0 <= context_checkpoints <= 32):
+            raise ValueError("context_checkpoints outside 0..32")
         self.model_id = model_id
         self.cache_dir = Path(cache_dir or os.environ.get("NEURO_CACHE", ROOT / ".cache/neurounner"))
         self.log_dir = Path(log_dir or ROOT / "results/society-runtime")
         self.threads, self.context, self.slots = threads, context, slots
         self.batch_size, self.ubatch_size = batch_size, ubatch_size
+        self.checkpoint_min_step, self.context_checkpoints = checkpoint_min_step, context_checkpoints
         self.cache_prompt = bool(cache_prompt)
         self.json_schema = json.loads(_canonical(json_schema)) if json_schema is not None else None
         self.timeout_seconds, self.startup_timeout_seconds = timeout_seconds, startup_timeout_seconds
@@ -214,6 +239,9 @@ class ResidentLlamaAdapter:
         actual_model_sha = sha256_file(model)
         if actual_model_sha != pins[prefix + "_SHA256"]:
             raise InferenceError("pinned model checksum mismatch")
+        declared_context = CONTEXT_LIMIT_BY_MODEL_SHA.get(actual_model_sha)
+        if declared_context != MODEL_CONTEXT_LIMITS[self.model_id]:
+            raise InferenceError("model context limit has not been admitted for these exact bytes")
         runtime = _verify_runtime(archive, executable, pins["LLAMA_SHA256"])
         version = subprocess.run([str(executable), "--version"], capture_output=True,
                                  text=True, check=True, timeout=15)
@@ -236,9 +264,14 @@ class ResidentLlamaAdapter:
             "--gpu-layers", "0", "--offline", "--no-context-shift", "--cache-ram", "0",
             "--no-cache-idle-slots", "--cache-prompt" if self.cache_prompt else "--no-cache-prompt",
         ]
+        if self.checkpoint_min_step is not None:
+            command += ["--checkpoint-min-step", str(self.checkpoint_min_step)]
+        if self.context_checkpoints is not None:
+            command += ["--ctx-checkpoints", str(self.context_checkpoints)]
         startup_input = {"schema": "society-resident-startup-v1", "model_id": self.model_id,
                          "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                          "model_sha256": actual_model_sha, "runtime": runtime,
+                         "model_declared_context_limit": declared_context,
                          "server_command": command, "host_before_start": host_info(),
                          "inference_source_sha256": sha256_file(Path(__file__)),
                          "pins_source_sha256": sha256_file(ROOT / "config/pins.env")}
@@ -268,13 +301,17 @@ class ResidentLlamaAdapter:
                 "backend": "local_pinned_llama_cpp", "model_id": self.model_id,
                 "model": {"id": pins[prefix + "_REPO"], "revision": pins[prefix + "_REV"],
                           "artifact": pins[prefix + "_FILE"], "sha256": actual_model_sha,
-                          "bytes": model.stat().st_size},
+                          "bytes": model.stat().st_size,
+                          "declared_context_limit": declared_context,
+                          "context_limit_source": "GGUF metadata tied to exact artifact SHA256"},
                 "runtime": {"tag": pins["LLAMA_TAG"], "commit": pins["LLAMA_COMMIT"],
                             "version": version_text, **runtime},
                 "resident_processes": 1, "logical_agents_independent_of_process_count": True,
                 "scheduling": "shared_sequential" if self.slots == 1 else "shared_parallel_slots",
                 "threads": self.threads, "slots": self.slots,
                 "batch_size": self.batch_size, "ubatch_size": self.ubatch_size,
+                "checkpoint_min_step": self.checkpoint_min_step,
+                "context_checkpoints": self.context_checkpoints,
                 "context_tokens_per_slot": self.context,
                 "cache_prompt": self.cache_prompt,
                 "grammar_constrained": self.json_schema is not None,
@@ -300,14 +337,34 @@ class ResidentLlamaAdapter:
             raise
 
     def close(self) -> None:
+        returncode_before = self.process.poll() if self.process is not None else None
+        termination_requested = False
         if self.process is not None and self.process.poll() is None:
             self._metadata["usage_before_shutdown"] = process_usage(self.process.pid)
+            termination_requested = True
             self.process.terminate()
             try:
                 self.process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait(timeout=5)
+        shutdown = {
+            "schema": "society-resident-shutdown-v1",
+            "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "child_returncode_before_cleanup": returncode_before,
+            "termination_requested_by_adapter": termination_requested,
+            "child_returncode_after_cleanup": self.process.poll() if self.process is not None else None,
+            "last_observed_usage": self._metadata.get("last_observed_usage") or self._metadata.get("usage_before_shutdown"),
+            "host_at_shutdown": host_info(),
+            "completed_adapter_calls": self._calls, "failed_adapter_calls": self._failures,
+        }
+        self._metadata["shutdown"] = shutdown
+        if hasattr(self, "log_path"):
+            path = self.log_path.with_name(self.log_path.name.replace("-server.log", "-shutdown.json"))
+            if not path.exists():
+                with path.open("x", encoding="utf-8") as handle:
+                    json.dump(shutdown, handle, indent=2, sort_keys=True)
+                    handle.write("\n")
         if self._log_handle is not None:
             self._log_handle.close()
             self._log_handle = None
@@ -506,8 +563,14 @@ class ResidentLlamaAdapter:
                     self.close()
             finally:
                 after = process_usage(self.pid) if self.process else None
+                record["resident_returncode"] = self.process.poll() if self.process is not None else None
+                record["resident_alive_after_request"] = self.process is not None and record["resident_returncode"] is None
                 record["usage_before"] = before
                 record["usage_after"] = after
+                if after and after.get("rss_bytes") is not None:
+                    self._metadata["last_observed_usage"] = after
+                elif before and before.get("rss_bytes") is not None:
+                    self._metadata["last_observed_usage"] = before
                 record["rss_bytes"] = after.get("rss_bytes") if after else None
                 record["peak_rss_bytes"] = after.get("peak_rss_bytes") if after else None
                 record["latency_seconds"] = time.perf_counter() - entered

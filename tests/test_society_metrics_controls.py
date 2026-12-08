@@ -76,6 +76,35 @@ class MetricsTests(unittest.TestCase):
         result = compute_metrics([row], world(), world())["model_generation"]
         self.assertEqual(result["grammar_constraint_counts"], {"True": 1})
 
+    def test_configured_memory_may_deliver_no_memory(self):
+        row = event()
+        row["request"] = {"messages": [{"role": "user", "content": "current observation only"}]}
+        row["retrieval"] = {"available_count": 3, "method": "recency", "memory_disabled": False,
+                            "budget_removed_ids": ["a01:m1", "a01:m2"]}
+        result = compute_metrics([row], world(), world())["memory"]
+        self.assertTrue(result["configured_memory_without_realized_selection"])
+        self.assertEqual(result["enabled_available_turns_with_selected_memory"],
+                         {"numerator": 0, "denominator": 1, "value": 0})
+        self.assertEqual(result["budget_removed_memory_selections"], 2)
+        self.assertEqual(result["turns_with_all_selected_memories_removed_by_budget"], 1)
+        self.assertEqual(result["received_outputs_with_selected_memory"]["numerator"], 0)
+
+    def test_retrieval_missingness_and_native_execution_remain_distinct(self):
+        unknown, failed = event(0), event(1)
+        unknown.pop("retrieved_memory_ids")
+        unknown.pop("retrieved_memories")
+        failed["retrieved_memory_ids"] = ["a01:m1"]
+        failed["retrieved_memories"] = [{"id": "a01:m1", "kind": "observation", "source": "world"}]
+        failed["request"] = {"messages": [{"role": "user", "content": "selected observation"}]}
+        failed["generation"]["model_output_received"] = False
+        result = compute_metrics([unknown, failed], world(), world())["memory"]
+        self.assertEqual(result["selection_record_coverage"]["value"], .5)
+        self.assertEqual(result["archived_requests_with_selected_memory"]["value"], 1)
+        self.assertIsNone(result["received_outputs_with_selected_memory"]["value"])
+        self.assertIsNone(result["configured_memory_without_realized_selection"])
+        self.assertIsNone(result["budget_removed_memory_selections"])
+        self.assertIsNone(compute_metrics([unknown], world(), world())["memory"]["retrieved_memory_records"])
+
     def test_failed_attempt_breaks_consecutive_repetition(self):
         failed = event(1, accepted=False, raw_valid=False)
         failed["proposed_action"] = None

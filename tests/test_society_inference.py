@@ -15,8 +15,15 @@ from society.inference import InferenceError, ResidentLlamaAdapter, process_usag
 
 class FakeProcess:
     pid = os.getpid()
+    returncode = None
     def poll(self):
-        return None
+        return self.returncode
+    def terminate(self):
+        self.returncode = -15
+    def kill(self):
+        self.returncode = -9
+    def wait(self, timeout=None):
+        return self.returncode
 
 
 def fake_adapter(context=1024, slots=1):
@@ -32,6 +39,13 @@ def fake_adapter(context=1024, slots=1):
 
 
 class InferenceTests(unittest.TestCase):
+    def test_per_slot_context_never_extrapolates_pinned_sprocket(self):
+        self.assertEqual(ResidentLlamaAdapter("sprocket").context, 2048)
+        self.assertEqual(ResidentLlamaAdapter("lfm").context, 4096)
+        self.assertEqual(ResidentLlamaAdapter("sprocket", context=2048, slots=2).context, 2048)
+        with self.assertRaisesRegex(ValueError, "declared position limit"):
+            ResidentLlamaAdapter("sprocket", context=4096)
+
     def test_context_overflow_is_archived_without_hidden_truncation_or_generation(self):
         adapter = fake_adapter(context=256)
         with patch.object(adapter, "_http") as http:
@@ -68,6 +82,26 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(row["finish_reason"], "error")
         self.assertIsNotNone(row["error"])
         self.assertNotIn("action", row)
+
+    def test_worker_death_records_exit_code_and_append_only_shutdown_receipt(self):
+        adapter = fake_adapter()
+        def failed_request(*args):
+            adapter.process.returncode = -9
+            raise ConnectionResetError("synthetic child disappeared")
+        adapter._http = failed_request
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter.log_path = Path(tmp) / "lfm-1234-server.log"
+            row = adapter.generate([{"role": "user", "content": "hello"}], seed=3)
+            self.assertEqual(row["resident_returncode"], -9)
+            self.assertFalse(row["resident_alive_after_request"])
+            adapter.close()
+            receipt = adapter.log_path.with_name("lfm-1234-shutdown.json")
+            original = receipt.read_bytes()
+            got = json.loads(original)
+            self.assertEqual(got["child_returncode_before_cleanup"], -9)
+            self.assertFalse(got["termination_requested_by_adapter"])
+            adapter.close()
+            self.assertEqual(receipt.read_bytes(), original)
 
     def test_shared_resident_queue_preserves_per_agent_requests(self):
         adapter = fake_adapter()
@@ -114,6 +148,10 @@ class InferenceTests(unittest.TestCase):
     def test_no_unknown_model_admission_and_no_missing_prompt_fields(self):
         with self.assertRaises(ValueError):
             ResidentLlamaAdapter("remote-large-model")
+        with self.assertRaises(ValueError):
+            ResidentLlamaAdapter(checkpoint_min_step=-1)
+        with self.assertRaises(ValueError):
+            ResidentLlamaAdapter(context_checkpoints=33)
         for messages in ([], [{"role": "admin", "content": "x"}], [{"role": "user"}],
                          [{"role": "user", "content": "x", "extra": 1}]):
             with self.subTest(messages=messages), self.assertRaises(ValueError):

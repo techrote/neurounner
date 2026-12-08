@@ -21,6 +21,23 @@ def round_order(agent_ids: list[str], seed: int, round_number: int) -> list[str]
     return order
 
 
+def generation_error_text(error, encoding: str = "canonical-json-v1") -> str:
+    """Stable error identity across sorted JSON; preserve the original v0 witness.
+
+    The first adapter emitted dictionaries in type/message insertion order. Its
+    Python repr was archived before sorted JSON reordered those keys. This
+    explicit legacy reader reconstructs that declared two-field wire; new runs
+    bind canonical JSON instead. No original raw error or receipt is rewritten.
+    """
+    if encoding == "python-dict-v0":
+        if isinstance(error, dict) and set(error) == {"type", "message"}:
+            return str({"type": error["type"], "message": error["message"]})
+        return str(error)
+    if encoding != "canonical-json-v1":
+        raise ValueError("unknown generation error encoding")
+    return canonical_bytes(error).decode("utf-8")
+
+
 def _base_world(metadata: dict):
     from .world import World
     if metadata.get("initial_checkpoint") is not None:
@@ -40,12 +57,15 @@ def run_experiment(
     identity_neutral: bool = False, memory_disabled: bool = False,
     max_tokens: int = 128, temperature: float = 0.7, top_p: float = 0.95,
     max_memories: int = 6, max_prompt_chars: int = 14000,
-    max_prompt_tokens: int | None = 3072, phase: str = "exploratory",
+    max_prompt_tokens: int | None = None, phase: str = "exploratory",
+    prompt_style: str = "explicit_v1", memory_projection: str = "full_v1",
+    max_memory_chars: int = 500,
     plan_id: str | None = None, plan_sha256: str | None = None,
     initial_checkpoint: dict | None = None, parent_run: dict | None = None,
     progress: Callable[[dict], None] | None = None,
     wall_budget_seconds: float | None = None,
     stop_when_all_incapacitated: bool = False,
+    checkpoint_cadence: str = "round",
 ) -> dict:
     from .cognition import build_prompt, seed_for_turn
     from .controls import choose_action
@@ -59,6 +79,14 @@ def run_experiment(
         raise ValueError("rounds must be 1..10000")
     if type(seed) is not int or type(population) is not int or not 1 <= population <= 32:
         raise ValueError("integer seed and population 1..32 required")
+    if checkpoint_cadence not in ("round", "turn"):
+        raise ValueError("checkpoint_cadence must be round or turn")
+    if adapter is not None:
+        context = getattr(adapter, "context", None)
+        if max_prompt_tokens is None:
+            max_prompt_tokens = min(3072, context - max_tokens - 16) if context else 3072
+        if max_prompt_tokens < 1 or (context and max_prompt_tokens + max_tokens > context):
+            raise ValueError("prompt and generation budgets must fit the resident per-slot context")
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"refusing to overwrite an existing experiment: {output}")
@@ -80,6 +108,8 @@ def run_experiment(
                        "top_p": top_p, "seed_method": "sha256(run_seed,actor_id,world_turn,attempt=0)"},
         "cognition": {"max_memories": max_memories, "max_prompt_chars": max_prompt_chars,
                       "max_prompt_tokens": max_prompt_tokens if adapter else None,
+                      "prompt_style": prompt_style, "memory_projection": memory_projection,
+                      "max_memory_chars": max_memory_chars,
                       "semantic_repair": False, "fenced_json_repair": True},
         "scheduler": {"type": "serial_seeded_round_permutation", "logical_agents": population,
                       "simultaneous_model_executions": 1 if adapter else 0,
@@ -88,12 +118,23 @@ def run_experiment(
         "initial_checkpoint": copy.deepcopy(initial_checkpoint), "parent_run": parent_run,
         "stop_when_all_incapacitated": stop_when_all_incapacitated,
         "training": False, "paid_inference": False, "protected_holdouts": False,
+        "generation_error_encoding": "canonical-json-v1",
+        "checkpoint_policy": {"cadence": checkpoint_cadence, "every_event_fsynced": True,
+                              "raw_prefix_recovery": "replay hash-verified applied events; retain pending responses separately"},
     }
     world = _base_world(metadata)
+    if initial_checkpoint is not None:
+        if digest(world.config) != digest(scenario) or world.seed != seed:
+            raise ValueError("checkpoint scenario/seed differs from requested world identity")
     metadata["start_round"] = world.round
     metadata["end_round_exclusive"] = world.round + rounds
     metadata["schedule"] = [round_order(list(world.agent_ids), seed, r)
                             for r in range(world.round, world.round + rounds)]
+    initial_acted = world.snapshot().get("acted_this_round", [])
+    metadata["initial_acted_this_round"] = initial_acted
+    if initial_acted:
+        metadata["schedule"][0] = [a for a in metadata["schedule"][0] if a not in initial_acted]
+    metadata["rounds_semantics"] = "environment transitions, completing an initial partial round if present"
     if len(world.agent_ids) != population:
         raise ValueError("checkpoint population differs from requested population")
     write_json(output / "run.json", metadata, exclusive=True)
@@ -126,6 +167,8 @@ def run_experiment(
                         observation, world.memory_for(actor_id), configuration,
                         identity_neutral=identity_neutral, memory_disabled=memory_disabled,
                         max_memories=max_memories, max_prompt_chars=max_prompt_chars,
+                        prompt_style=prompt_style, memory_projection=memory_projection,
+                        max_memory_chars=max_memory_chars,
                         max_prompt_tokens=max_prompt_tokens if adapter else None,
                         count_tokens=adapter.count_tokens if adapter else None,
                     )
@@ -175,7 +218,7 @@ def run_experiment(
                 parsed = parse_action(raw)
                 if generation.get("error"):
                     parsed = {**parsed, "action": None, "raw_valid": False,
-                              "error": "generation_error: " + str(generation["error"]),
+                              "error": "generation_error: " + generation_error_text(generation["error"]),
                               "repaired": False}
                 proposal = parsed.get("action")
                 receipt = world.step(actor_id, proposal, raw_response=raw,
@@ -196,7 +239,8 @@ def run_experiment(
                     "state_after": world.snapshot(), "recorded_at": utc_now(),
                 })
                 events.append(record)
-                write_json(output / "checkpoint.json", world.checkpoint())
+                if checkpoint_cadence == "turn":
+                    write_json(output / "checkpoint.json", world.checkpoint())
             for receipt in world.advance_round():
                 record = event_writer.append({
                     "tick": current_round, "turn": world.turn, "actor_id": None,
@@ -282,7 +326,8 @@ def verify_run(path: str | Path, *, replay: bool = True) -> dict:
             parsed = parse_action(raw)
             if record["generation"].get("error"):
                 parsed = {**parsed, "action": None, "raw_valid": False,
-                          "error": "generation_error: " + str(record["generation"]["error"]),
+                          "error": "generation_error: " + generation_error_text(
+                              record["generation"]["error"], metadata.get("generation_error_encoding", "python-dict-v0")),
                           "repaired": False}
             if parsed != record["parse"] or parsed.get("action") != record["proposed_action"]:
                 raise ValueError(f"parse/proposal mismatch at event {record['event_index']}")

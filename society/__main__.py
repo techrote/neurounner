@@ -30,6 +30,10 @@ def _adapter(args, *, model=None, log_dir=None, settings=None):
         cache_prompt=settings.get("cache_prompt", args.cache_prompt),
         timeout_seconds=settings.get("timeout_seconds", 120),
         json_schema=schema,
+        batch_size=settings.get("batch_size", 128),
+        ubatch_size=settings.get("ubatch_size", 128),
+        checkpoint_min_step=settings.get("checkpoint_min_step"),
+        context_checkpoints=settings.get("context_checkpoints"),
     )
 
 
@@ -49,9 +53,16 @@ def command_run(args):
             raise ValueError("continuation requires a complete round-boundary run; retain interrupted evidence separately")
         scenario = previous["scenario"]
         args.population = previous["population"]
+        args.seed = previous["seed"]
         parent = {"run_id": previous["run_id"], "run_file_sha256": file_digest(parent_path / "run.json"),
                   "last_record_sha256": previous_status["last_record_sha256"],
                   "checkpoint_sha256": file_digest(parent_path / "checkpoint.json")}
+    if args.checkpoint:
+        if args.continue_from:
+            raise ValueError("select either --continue-from or --checkpoint")
+        checkpoint = read_json(args.checkpoint)
+        scenario, args.seed, args.population = checkpoint["config"], checkpoint["seed"], checkpoint["population"]
+        parent = {"checkpoint_sha256": file_digest(args.checkpoint), "source": "explicit recovered checkpoint"}
     context = _adapter(args) if args.model else contextlib.nullcontext(None)
     with context as adapter:
         result = run_experiment(
@@ -61,9 +72,12 @@ def command_run(args):
             identity_neutral=args.identity_neutral, memory_disabled=args.memory_disabled,
             max_tokens=args.max_tokens, temperature=args.temperature, top_p=args.top_p,
             max_memories=args.max_memories, max_prompt_tokens=args.max_prompt_tokens,
+            prompt_style=args.prompt_style, memory_projection=args.memory_projection,
+            max_memory_chars=args.max_memory_chars,
             phase=args.phase, initial_checkpoint=checkpoint, parent_run=parent,
             wall_budget_seconds=args.wall_budget_seconds, progress=emit,
             stop_when_all_incapacitated=args.stop_when_all_incapacitated,
+            checkpoint_cadence=args.checkpoint_cadence,
         )
     emit({"run_id": result["metadata"]["run_id"], "status": result["status"],
           "verification": verify_run(args.out), "output": str(args.out)})
@@ -82,9 +96,14 @@ def command_campaign(args):
     selected = set(args.only.split(",")) if args.only else set(run_ids)
     if selected - set(run_ids):
         raise ValueError("unknown selected run ID")
+    runs = [spec for spec in runs if spec["run_id"] in selected
+            and (not args.lane or (spec.get("model") or "controls") == args.lane)
+            and (not args.group or spec.get("group") == args.group)]
+    if not runs:
+        raise ValueError("no predeclared run matches the selection")
     if args.dry_run:
         emit({"plan_id": plan["plan_id"], "plan_sha256": file_digest(args.plan),
-              "runs": [r for r in runs if r["run_id"] in selected]})
+              "runs": runs})
         return
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -96,6 +115,8 @@ def command_campaign(args):
             if spec["run_id"] not in selected:
                 continue
             if args.lane and (spec.get("model") or "controls") != args.lane:
+                continue
+            if args.group and spec.get("group") != args.group:
                 continue
             destination = out / spec["run_id"]
             if destination.exists():
@@ -131,6 +152,7 @@ def command_campaign(args):
                 plan_id=plan["plan_id"], plan_sha256=file_digest(args.plan),
                 progress=emit, wall_budget_seconds=spec.get("wall_budget_seconds"),
                 stop_when_all_incapacitated=spec.get("stop_when_all_incapacitated", False),
+                checkpoint_cadence=spec.get("checkpoint_cadence", plan.get("checkpoint_cadence", "round")),
                 **controls, **cognition,
             )
             verified = verify_run(destination)
@@ -162,9 +184,14 @@ def parser():
     run.add_argument("--temperature", type=float, default=0.7)
     run.add_argument("--top-p", type=float, default=0.95)
     run.add_argument("--max-memories", type=int, default=6)
-    run.add_argument("--max-prompt-tokens", type=int, default=3072)
+    run.add_argument("--max-prompt-tokens", type=int, help="default is the smaller of 3072 and context minus generation reserve")
+    run.add_argument("--max-memory-chars", type=int, default=500)
+    run.add_argument("--prompt-style", choices=("explicit_v1", "compact_v2"), default="explicit_v1")
+    run.add_argument("--memory-projection", choices=("full_v1", "compact_v1"), default="full_v1")
     run.add_argument("--phase", default="exploratory")
     run.add_argument("--continue-from", help="verified complete parent run; creates a separate linked continuation")
+    run.add_argument("--checkpoint", help="resume a verified world checkpoint, including a partial round")
+    run.add_argument("--checkpoint-cadence", choices=("round", "turn"), default="round")
     run.add_argument("--wall-budget-seconds", type=float)
     run.add_argument("--stop-when-all-incapacitated", action="store_true")
     run.add_argument("--shape-json", action="store_true", help="explicit static JSON shape grammar; does not validate world semantics")
@@ -174,13 +201,14 @@ def parser():
     campaign.add_argument("--out", required=True)
     campaign.add_argument("--only", help="comma-separated predeclared run IDs")
     campaign.add_argument("--lane", choices=("lfm", "sprocket", "controls"))
+    campaign.add_argument("--group", help="execute only this predeclared plan group")
     campaign.add_argument("--dry-run", action="store_true")
     campaign.add_argument("--skip-verified-complete", action="store_true")
     campaign.set_defaults(func=command_campaign)
     for cmd in (run, campaign):
         cmd.add_argument("--cache-dir", default=str(Path.cwd() / ".cache/neurounner"))
         cmd.add_argument("--threads", type=int, default=4)
-        cmd.add_argument("--context", type=int, default=2048)
+        cmd.add_argument("--context", type=int, help="per-slot context; default LFM4096 or Sprocket2048")
         cmd.add_argument("--cache-prompt", action="store_true")
     verify = commands.add_parser("verify", help="verify records and replay physical transitions without inference")
     verify.add_argument("runs", nargs="+")
@@ -190,6 +218,14 @@ def parser():
         for item in args.runs:
             emit({"run": item, **verify_run(item, replay=not args.hash_only)})
     verify.set_defaults(func=verify_command)
+    recover = commands.add_parser("recover", help="replay a verified complete event prefix into a separate recovery checkpoint")
+    recover.add_argument("run")
+    recover.add_argument("--out", required=True)
+    def recover_command(args):
+        from .recovery import recover_run_checkpoint
+        result = recover_run_checkpoint(args.run, out_checkpoint=args.out)
+        emit({key: value for key, value in result.items() if key != "checkpoint"})
+    recover.set_defaults(func=recover_command)
     view = commands.add_parser("observatory", help="export a self-contained offline replay/comparison viewer")
     view.add_argument("runs", nargs="+")
     view.add_argument("--out", required=True)
