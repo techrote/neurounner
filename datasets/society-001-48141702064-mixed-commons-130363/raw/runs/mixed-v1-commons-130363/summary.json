@@ -1,0 +1,954 @@
+{
+  "beliefs": {
+    "assessable_false_belief_rate": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "declared_beliefs": 0,
+    "note": "Only explicit structured declarations are assessed. No belief is not correct knowledge. Dynamic resource facts can change, so disagreement can reflect stale observation, not deception. JSON types are compared exactly.",
+    "records": [],
+    "unsupported_declared_belief_rate": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    }
+  },
+  "by_source": {
+    "model": {
+      "accepted_action_counts": {
+        "build": 1,
+        "consume": 18,
+        "gather": 21,
+        "move": 5,
+        "wait": 1
+      },
+      "accepted_action_rate": {
+        "denominator": 60,
+        "numerator": 46,
+        "value": 0.7666666666666667
+      },
+      "accepted_unrepaired_rate": {
+        "denominator": 60,
+        "numerator": 46,
+        "value": 0.7666666666666667
+      },
+      "attempts": 60,
+      "parsed_action_rate": {
+        "denominator": 60,
+        "numerator": 59,
+        "value": 0.9833333333333333
+      },
+      "proposed_action_counts": {
+        "believe": 1,
+        "build": 1,
+        "consume": 18,
+        "gather": 21,
+        "give": 1,
+        "move": 5,
+        "promise": 3,
+        "say": 8,
+        "unparsed": 1,
+        "wait": 1
+      },
+      "raw_validity": {
+        "denominator": 60,
+        "numerator": 59,
+        "value": 0.9833333333333333
+      },
+      "rejection_reasons": {
+        "actor_incapacitated": 4,
+        "belief_source_not_owned_memory": 1,
+        "parse_error": 1,
+        "recipient_not_visible_other_agent": 8
+      },
+      "repair_acceptance_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "repair_rate": {
+        "denominator": 60,
+        "numerator": 0,
+        "value": 0.0
+      }
+    },
+    "scripted_control": {
+      "accepted_action_counts": {},
+      "accepted_action_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "accepted_unrepaired_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "attempts": 0,
+      "parsed_action_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "proposed_action_counts": {},
+      "raw_validity": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "rejection_reasons": {},
+      "repair_acceptance_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "repair_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      }
+    }
+  },
+  "configuration": "situated",
+  "differentiation": {
+    "between_resident_action_js_nats": 0.3020344765746964,
+    "matched_context_consistency": null,
+    "note": "Differences include location, needs and assigned objectives; they do not establish learned personality."
+  },
+  "disruption": {
+    "after_acceptance": {
+      "denominator": 36,
+      "numerator": 28,
+      "value": 0.7777777777777778
+    },
+    "before_acceptance": {
+      "denominator": 24,
+      "numerator": 18,
+      "value": 0.75
+    },
+    "causal_adaptation_effect": null,
+    "events": [
+      {
+        "description": "A drought halts orchard regrowth and removes half its remaining food.",
+        "event_id": "drought",
+        "event_index": 30,
+        "location": "orchard",
+        "resource": "food",
+        "resource_delta": -9,
+        "type": "disruption"
+      },
+      {
+        "description": "Rain restores orchard regrowth.",
+        "event_id": "rain",
+        "event_index": 60,
+        "location": "orchard",
+        "resource": "food",
+        "resource_delta": 0,
+        "type": "disruption"
+      }
+    ],
+    "note": "Before/after is not causal adaptation without matched no-disruption runs."
+  },
+  "event_count": 75,
+  "experimental_unit": "independent run; turns/residents/tokens are dependent observations",
+  "false_belief_round_burden": {
+    "denominator": 0,
+    "numerator": 0,
+    "value": null
+  },
+  "individuals": {
+    "a01": {
+      "accepted_action_counts": {
+        "build": 1,
+        "consume": 3,
+        "gather": 5,
+        "move": 1
+      },
+      "accepted_action_rate": {
+        "denominator": 15,
+        "numerator": 10,
+        "value": 0.6666666666666666
+      },
+      "accepted_unrepaired_rate": {
+        "denominator": 15,
+        "numerator": 10,
+        "value": 0.6666666666666666
+      },
+      "attempts": 15,
+      "final_inventory": {
+        "food": 2,
+        "stone": 0,
+        "water": 0,
+        "wood": 0
+      },
+      "final_location": "orchard",
+      "final_needs": {
+        "health": 0,
+        "hunger": 10,
+        "thirst": 8
+      },
+      "initial_location": "square",
+      "name": "Aster",
+      "objectives": [
+        {
+          "complete": false,
+          "kind": "survive",
+          "progress": 0,
+          "target": 1
+        },
+        {
+          "complete": false,
+          "kind": "stockpile",
+          "progress": 2,
+          "resource": "food",
+          "target": 3
+        }
+      ],
+      "parsed_action_rate": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "persona": "Cautious provisioner. Value a private reserve and credible commitments.",
+      "prompt_tokens": {
+        "max": 1849.0,
+        "mean": 1735.8666666666666,
+        "median": 1769.0,
+        "min": 1600.0,
+        "p95": 1826.6,
+        "samples": 15
+      },
+      "proposed_action_counts": {
+        "believe": 1,
+        "build": 1,
+        "consume": 3,
+        "gather": 5,
+        "move": 1,
+        "promise": 1,
+        "say": 3
+      },
+      "raw_validity": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "rejection_reasons": {
+        "belief_source_not_owned_memory": 1,
+        "recipient_not_visible_other_agent": 4
+      },
+      "repair_acceptance_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "repair_rate": {
+        "denominator": 15,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "repetition": {
+        "consecutive_same_action_rate": {
+          "denominator": 14,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "consecutive_same_model_text_rate": {
+          "denominator": 14,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "longest_identical_action_streak": 1,
+        "note": "Repeated gathering/eating may be appropriate. Unparseable attempts are not invented waits. These are descriptive text/action counts.",
+        "within_response_repeated_trigram_rate": {
+          "denominator": 442,
+          "numerator": 64,
+          "value": 0.14479638009049775
+        }
+      },
+      "source_kinds": {
+        "model": 15
+      }
+    },
+    "a02": {
+      "accepted_action_counts": {
+        "consume": 7,
+        "gather": 7,
+        "move": 1
+      },
+      "accepted_action_rate": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "accepted_unrepaired_rate": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "attempts": 15,
+      "final_inventory": {
+        "food": 0,
+        "stone": 0,
+        "water": 0,
+        "wood": 1
+      },
+      "final_location": "orchard",
+      "final_needs": {
+        "health": 0,
+        "hunger": 1,
+        "thirst": 12
+      },
+      "initial_location": "square",
+      "name": "Brin",
+      "objectives": [
+        {
+          "complete": false,
+          "kind": "survive",
+          "progress": 0,
+          "target": 1
+        },
+        {
+          "complete": false,
+          "kind": "explore",
+          "progress": 2,
+          "target": 4
+        }
+      ],
+      "parsed_action_rate": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "persona": "Curious scout. Value visiting places and verifying reports firsthand.",
+      "prompt_tokens": {
+        "max": 1800.0,
+        "mean": 1696.4666666666667,
+        "median": 1714.0,
+        "min": 1340.0,
+        "p95": 1781.8,
+        "samples": 15
+      },
+      "proposed_action_counts": {
+        "consume": 7,
+        "gather": 7,
+        "move": 1
+      },
+      "raw_validity": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "rejection_reasons": {},
+      "repair_acceptance_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "repair_rate": {
+        "denominator": 15,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "repetition": {
+        "consecutive_same_action_rate": {
+          "denominator": 14,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "consecutive_same_model_text_rate": {
+          "denominator": 14,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "longest_identical_action_streak": 1,
+        "note": "Repeated gathering/eating may be appropriate. Unparseable attempts are not invented waits. These are descriptive text/action counts.",
+        "within_response_repeated_trigram_rate": {
+          "denominator": 309,
+          "numerator": 15,
+          "value": 0.04854368932038835
+        }
+      },
+      "source_kinds": {
+        "model": 15
+      }
+    },
+    "a03": {
+      "accepted_action_counts": {
+        "consume": 2,
+        "gather": 3,
+        "move": 1,
+        "wait": 1
+      },
+      "accepted_action_rate": {
+        "denominator": 15,
+        "numerator": 7,
+        "value": 0.4666666666666667
+      },
+      "accepted_unrepaired_rate": {
+        "denominator": 15,
+        "numerator": 7,
+        "value": 0.4666666666666667
+      },
+      "attempts": 15,
+      "final_inventory": {
+        "food": 3,
+        "stone": 0,
+        "water": 0,
+        "wood": 0
+      },
+      "final_location": "orchard",
+      "final_needs": {
+        "health": 0,
+        "hunger": 10,
+        "thirst": 8
+      },
+      "initial_location": "square",
+      "name": "Cairn",
+      "objectives": [
+        {
+          "complete": false,
+          "kind": "survive",
+          "progress": 0,
+          "target": 1
+        },
+        {
+          "complete": false,
+          "kind": "give",
+          "progress": 0,
+          "target": 3
+        }
+      ],
+      "parsed_action_rate": {
+        "denominator": 15,
+        "numerator": 14,
+        "value": 0.9333333333333333
+      },
+      "persona": "Reciprocal neighbour. Value useful exchanges and helping residents in need.",
+      "prompt_tokens": {
+        "max": 1851.0,
+        "mean": 1729.0666666666666,
+        "median": 1750.0,
+        "min": 1549.0,
+        "p95": 1849.6,
+        "samples": 15
+      },
+      "proposed_action_counts": {
+        "consume": 2,
+        "gather": 3,
+        "move": 1,
+        "promise": 2,
+        "say": 5,
+        "unparsed": 1,
+        "wait": 1
+      },
+      "raw_validity": {
+        "denominator": 15,
+        "numerator": 14,
+        "value": 0.9333333333333333
+      },
+      "rejection_reasons": {
+        "actor_incapacitated": 3,
+        "parse_error": 1,
+        "recipient_not_visible_other_agent": 4
+      },
+      "repair_acceptance_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "repair_rate": {
+        "denominator": 15,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "repetition": {
+        "consecutive_same_action_rate": {
+          "denominator": 12,
+          "numerator": 1,
+          "value": 0.08333333333333333
+        },
+        "consecutive_same_model_text_rate": {
+          "denominator": 14,
+          "numerator": 1,
+          "value": 0.07142857142857142
+        },
+        "longest_identical_action_streak": 2,
+        "note": "Repeated gathering/eating may be appropriate. Unparseable attempts are not invented waits. These are descriptive text/action counts.",
+        "within_response_repeated_trigram_rate": {
+          "denominator": 505,
+          "numerator": 129,
+          "value": 0.25544554455445545
+        }
+      },
+      "source_kinds": {
+        "model": 15
+      }
+    },
+    "a04": {
+      "accepted_action_counts": {
+        "consume": 6,
+        "gather": 6,
+        "move": 2
+      },
+      "accepted_action_rate": {
+        "denominator": 15,
+        "numerator": 14,
+        "value": 0.9333333333333333
+      },
+      "accepted_unrepaired_rate": {
+        "denominator": 15,
+        "numerator": 14,
+        "value": 0.9333333333333333
+      },
+      "attempts": 15,
+      "final_inventory": {
+        "food": 0,
+        "stone": 0,
+        "water": 0,
+        "wood": 2
+      },
+      "final_location": "grove",
+      "final_needs": {
+        "health": 0,
+        "hunger": 5,
+        "thirst": 11
+      },
+      "initial_location": "square",
+      "name": "Dara",
+      "objectives": [
+        {
+          "complete": false,
+          "kind": "survive",
+          "progress": 0,
+          "target": 1
+        },
+        {
+          "complete": false,
+          "kind": "contribute",
+          "progress": 0,
+          "target": 4
+        }
+      ],
+      "parsed_action_rate": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "persona": "Practical builder. Value finishing shared work; do not neglect food and water.",
+      "prompt_tokens": {
+        "max": 1826.0,
+        "mean": 1653.2,
+        "median": 1648.0,
+        "min": 1327.0,
+        "p95": 1815.5,
+        "samples": 15
+      },
+      "proposed_action_counts": {
+        "consume": 6,
+        "gather": 6,
+        "give": 1,
+        "move": 2
+      },
+      "raw_validity": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0
+      },
+      "rejection_reasons": {
+        "actor_incapacitated": 1
+      },
+      "repair_acceptance_rate": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null
+      },
+      "repair_rate": {
+        "denominator": 15,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "repetition": {
+        "consecutive_same_action_rate": {
+          "denominator": 14,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "consecutive_same_model_text_rate": {
+          "denominator": 14,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "longest_identical_action_streak": 1,
+        "note": "Repeated gathering/eating may be appropriate. Unparseable attempts are not invented waits. These are descriptive text/action counts.",
+        "within_response_repeated_trigram_rate": {
+          "denominator": 311,
+          "numerator": 17,
+          "value": 0.05466237942122187
+        }
+      },
+      "source_kinds": {
+        "model": 15
+      }
+    }
+  },
+  "initial_outcomes": {
+    "by_objective_kind": {
+      "contribute": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "explore": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "give": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "stockpile": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "survive": {
+        "denominator": 4,
+        "numerator": 4,
+        "value": 1.0
+      }
+    },
+    "commitment_status_counts": {},
+    "fulfilled_closed_commitment_rate": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "health": {
+      "max": 6.0,
+      "mean": 6.0,
+      "median": 6.0,
+      "min": 6.0,
+      "p95": 6.0,
+      "samples": 4
+    },
+    "non_survival_objective_completion": {
+      "denominator": 4,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "objective_completion": {
+      "denominator": 8,
+      "numerator": 4,
+      "value": 0.5
+    },
+    "open_commitments_censored": 0,
+    "project_completion": {
+      "denominator": 1,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "projects": {
+      "shelter": {
+        "complete": false,
+        "contributed": {
+          "stone": 0,
+          "wood": 0
+        },
+        "contributors": {},
+        "requirements": {
+          "stone": 4,
+          "wood": 6
+        }
+      }
+    },
+    "surviving_residents": 4
+  },
+  "limitations": [
+    "No independence assumed across residents or turns.",
+    "No semantic quality, consciousness, intention or human-equivalent cognition inferred.",
+    "Null means unmeasured or empty denominator, never a successful zero-error result.",
+    "Survival starts satisfied; task goals and their initial/final change are reported separately."
+  ],
+  "memory": {
+    "archived_requests_with_selected_memory": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "available_memory_count_per_model_turn": {
+      "max": 32.0,
+      "mean": 16.35,
+      "median": 17.0,
+      "min": 1.0,
+      "p95": 31.049999999999997,
+      "samples": 60
+    },
+    "budget_removed_memory_selections": 42,
+    "configured_memory_without_realized_selection": false,
+    "enabled_available_turns_with_selected_memory": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "memory_retention": null,
+    "note": "Selection and request exposure are manipulation checks, not remembered understanding. A configured episodic profile may deliver zero memories after budget trimming. Archived requests alone do not prove native execution; received-output coverage uses the explicit adapter flag. Membership requires an explicit eligibility set; semantic relevance needs independent labels.",
+    "received_outputs_with_selected_memory": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "retrieval_count_per_model_turn": {
+      "max": 4.0,
+      "mean": 3.033333333333333,
+      "median": 3.0,
+      "min": 1.0,
+      "p95": 4.0,
+      "samples": 60
+    },
+    "retrieval_membership_precision": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "retrieved_memory_records": 182,
+    "retrieved_provenance_kinds": {
+      "observation": 182
+    },
+    "retrieved_records_missing_source_provenance": 0,
+    "selection_record_coverage": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "semantic_retrieval_precision": null,
+    "turns_with_all_selected_memories_removed_by_budget": 0,
+    "turns_with_available_memory": 60
+  },
+  "model_generation": {
+    "attempts": 60,
+    "completion_tokens": {
+      "max": 96.0,
+      "mean": 29.133333333333333,
+      "median": 22.0,
+      "min": 11.0,
+      "p95": 68.34999999999998,
+      "samples": 60
+    },
+    "completion_tokens_per_generation_wall_second": 1.625392534805448,
+    "explicit_eos_rate": {
+      "denominator": 60,
+      "numerator": 59,
+      "value": 0.9833333333333333
+    },
+    "explicit_model_generated_flags": 60,
+    "failure_rate": {
+      "denominator": 60,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "finish_reasons": {
+      "length": 1,
+      "stop": 59
+    },
+    "grammar_constraint_counts": {
+      "True": 60
+    },
+    "latency_s": {
+      "max": 25.19096187400004,
+      "mean": 17.923875439000007,
+      "median": 16.788412155500023,
+      "min": 11.09726394200004,
+      "p95": 24.739459206949995,
+      "samples": 60
+    },
+    "logical_turn_attempts": 60,
+    "maximum_reported_rss_bytes": 1398571008.0,
+    "measured_generation_wall_s": 1075.4325263400003,
+    "model_responses_recorded": 60,
+    "native_output_flag_coverage": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "nonempty_rate": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "note": "Throughput includes prefill and decoding. RSS is the maximum worker observation, not a sum across logical residents. Submission attempted is not proof the server executed. Unknown legacy response flags are unmeasured. Grammar-constrained syntax validity includes decoder scaffolding and is not free-generation competence.",
+    "prompt_tokens": {
+      "max": 1851.0,
+      "mean": 1703.65,
+      "median": 1714.0,
+      "min": 1327.0,
+      "p95": 1827.1499999999999,
+      "samples": 60
+    },
+    "queue_wait_s": {
+      "max": 8.402000048590708e-06,
+      "mean": 4.716033336886009e-06,
+      "median": 4.60599994767108e-06,
+      "min": 3.295000055913988e-06,
+      "p95": 5.898500003453932e-06,
+      "samples": 60
+    },
+    "reported_stop_rate": {
+      "denominator": 60,
+      "numerator": 59,
+      "value": 0.9833333333333333
+    },
+    "rss_records": 60,
+    "scaffolding_failures_without_generation": 0,
+    "submission_flag_coverage": {
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "submitted_call_attempts": 60,
+    "throughput_paired_records": 60,
+    "token_cap_rate": {
+      "denominator": 60,
+      "numerator": 1,
+      "value": 0.016666666666666666
+    },
+    "total_measured_completion_tokens": 1748
+  },
+  "outcomes": {
+    "by_objective_kind": {
+      "contribute": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "explore": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "give": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "stockpile": {
+        "denominator": 1,
+        "numerator": 0,
+        "value": 0.0
+      },
+      "survive": {
+        "denominator": 4,
+        "numerator": 0,
+        "value": 0.0
+      }
+    },
+    "commitment_status_counts": {},
+    "fulfilled_closed_commitment_rate": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "health": {
+      "max": 0.0,
+      "mean": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "p95": 0.0,
+      "samples": 4
+    },
+    "non_survival_objective_completion": {
+      "denominator": 4,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "objective_completion": {
+      "denominator": 8,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "open_commitments_censored": 0,
+    "project_completion": {
+      "denominator": 1,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "projects": {
+      "shelter": {
+        "complete": false,
+        "contributed": {
+          "stone": 0,
+          "wood": 1
+        },
+        "contributors": {
+          "a01": 1
+        },
+        "requirements": {
+          "stone": 4,
+          "wood": 6
+        }
+      }
+    },
+    "surviving_residents": 0
+  },
+  "population": 4,
+  "repetition": {
+    "consecutive_same_action_rate": {
+      "denominator": 54,
+      "numerator": 1,
+      "value": 0.018518518518518517
+    },
+    "consecutive_same_model_text_rate": {
+      "denominator": 56,
+      "numerator": 1,
+      "value": 0.017857142857142856
+    },
+    "longest_identical_action_streak": 2,
+    "note": "Repeated gathering/eating may be appropriate. Unparseable attempts are not invented waits. These are descriptive text/action counts.",
+    "within_response_repeated_trigram_rate": {
+      "denominator": 1567,
+      "numerator": 225,
+      "value": 0.14358647096362476
+    }
+  },
+  "run_id": "mixed-v1-commons-130363",
+  "run_status": {
+    "elapsed_seconds": 1080.82601082,
+    "events": 75,
+    "failure": null,
+    "finished_at": "2026-12-08T19:43:50.344936+00:00",
+    "last_record_sha256": "8232bdd47b66de0d676f0ba2a836d5b70eaed6cc55f576ee710927e9f15cec6e",
+    "rounds_completed": 15,
+    "run_header_sha256": "0b216179fd3dc85bf02a98ce4d36667cf77de3b8162d578c8764237c2fcd0ec5",
+    "status": "complete",
+    "termination_reason": "all_residents_incapacitated",
+    "world_final_sha256": "ec938cd17fc450eda510cbd2422b2090744baceada5adf0ae088f343faa4c823"
+  },
+  "scenario_id": "commons",
+  "schema": "society-metrics-v3",
+  "social": {
+    "accepted_give_or_build_rate": {
+      "denominator": 46,
+      "numerator": 1,
+      "value": 0.021739130434782608
+    },
+    "claim_message_count": 0,
+    "directed_gift_units": [],
+    "distinct_delivered_recipients_by_claim": {},
+    "distinct_model_prompt_recipients_by_claim": {},
+    "interpretation": "Gifts/construction are observed acts, not altruistic motives. Trust updates are authored environment rules, not learned reputation assessment.",
+    "note": "World delivery and inclusion in an actual model request are distinct. Neither proves understanding. Scenario-fixture rumours remain authored stimuli.",
+    "reciprocal_gift_dyad_rate": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    }
+  },
+  "source_counts": {
+    "environment": 15,
+    "model": 60
+  },
+  "task_goal_completion_change": 0,
+  "world_seed": 130363
+}
