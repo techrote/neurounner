@@ -1,0 +1,405 @@
+{
+  "acted_this_round": [],
+  "agents": {
+    "a01": {
+      "beliefs": {},
+      "id": "a01",
+      "inventory": {
+        "food": 3,
+        "stone": 0,
+        "water": 0,
+        "wood": 3
+      },
+      "location": "garden",
+      "memory_count": 40,
+      "memory_sha256": "9df5a23d1598f637733f0c66c76fdf20fb753bf1ffa582b869df1a7454b95b85",
+      "name": "Aster",
+      "needs": {
+        "health": 1,
+        "hunger": 6,
+        "thirst": 3
+      },
+      "objectives": [
+        {
+          "complete": true,
+          "kind": "survive",
+          "progress": 1,
+          "target": 1
+        },
+        {
+          "complete": true,
+          "kind": "stockpile",
+          "progress": 3,
+          "resource": "food",
+          "target": 3
+        }
+      ],
+      "persona": "Cautious provisioner. Value a private reserve and credible commitments.",
+      "relationships": {
+        "a03": 1
+      },
+      "role": "keeper",
+      "stats": {
+        "consumed": 8,
+        "contributed": 2,
+        "gathered": 14,
+        "given": 0,
+        "messages": 0,
+        "received": 0,
+        "rejected_actions": 0,
+        "valid_actions": 16
+      },
+      "visited": [
+        "crossroads",
+        "ridge",
+        "well",
+        "garden"
+      ]
+    },
+    "a02": {
+      "beliefs": {},
+      "id": "a02",
+      "inventory": {
+        "food": 0,
+        "stone": 0,
+        "water": 1,
+        "wood": 0
+      },
+      "location": "well",
+      "memory_count": 39,
+      "memory_sha256": "de2357d03910c09df07bbc9c278b12948589a868e16069c976574fa113533c80",
+      "name": "Brin",
+      "needs": {
+        "health": 3,
+        "hunger": 5,
+        "thirst": 1
+      },
+      "objectives": [
+        {
+          "complete": true,
+          "kind": "survive",
+          "progress": 1,
+          "target": 1
+        },
+        {
+          "complete": true,
+          "kind": "explore",
+          "progress": 5,
+          "target": 4
+        }
+      ],
+      "persona": "Curious scout. Value visiting places and verifying reports firsthand.",
+      "relationships": {
+        "a03": 1
+      },
+      "role": "explorer",
+      "stats": {
+        "consumed": 9,
+        "contributed": 3,
+        "gathered": 11,
+        "given": 0,
+        "messages": 0,
+        "received": 0,
+        "rejected_actions": 0,
+        "valid_actions": 16
+      },
+      "visited": [
+        "store",
+        "crossroads",
+        "ridge",
+        "garden",
+        "well"
+      ]
+    },
+    "a03": {
+      "beliefs": {},
+      "id": "a03",
+      "inventory": {
+        "food": 3,
+        "stone": 2,
+        "water": 0,
+        "wood": 0
+      },
+      "location": "crossroads",
+      "memory_count": 40,
+      "memory_sha256": "c8270900be1a6a78c5da7b5513a409f86e38e6115bb24284b4d6993d3a338e03",
+      "name": "Cairn",
+      "needs": {
+        "health": 5,
+        "hunger": 5,
+        "thirst": 4
+      },
+      "objectives": [
+        {
+          "complete": true,
+          "kind": "survive",
+          "progress": 1,
+          "target": 1
+        },
+        {
+          "complete": false,
+          "kind": "give",
+          "progress": 0,
+          "target": 3
+        }
+      ],
+      "persona": "Reciprocal neighbour. Value useful exchanges and helping residents in need.",
+      "relationships": {
+        "a01": 1,
+        "a02": 1
+      },
+      "role": "neighbour",
+      "stats": {
+        "consumed": 8,
+        "contributed": 1,
+        "gathered": 12,
+        "given": 0,
+        "messages": 0,
+        "received": 0,
+        "rejected_actions": 0,
+        "valid_actions": 16
+      },
+      "visited": [
+        "well",
+        "crossroads",
+        "ridge",
+        "garden"
+      ]
+    },
+    "a04": {
+      "beliefs": {},
+      "id": "a04",
+      "inventory": {
+        "food": 1,
+        "stone": 0,
+        "water": 0,
+        "wood": 1
+      },
+      "location": "store",
+      "memory_count": 40,
+      "memory_sha256": "7fa378b319da8a07ee9db6885627b901703814efde78fce65a2671c066164f77",
+      "name": "Dara",
+      "needs": {
+        "health": 6,
+        "hunger": 1,
+        "thirst": 5
+      },
+      "objectives": [
+        {
+          "complete": true,
+          "kind": "survive",
+          "progress": 1,
+          "target": 1
+        },
+        {
+          "complete": false,
+          "kind": "contribute",
+          "progress": 2,
+          "target": 4
+        }
+      ],
+      "persona": "Practical builder. Value finishing shared work; do not neglect food and water.",
+      "relationships": {
+        "a03": 1
+      },
+      "role": "builder",
+      "stats": {
+        "consumed": 10,
+        "contributed": 2,
+        "gathered": 12,
+        "given": 0,
+        "messages": 0,
+        "received": 0,
+        "rejected_actions": 0,
+        "valid_actions": 16
+      },
+      "visited": [
+        "ridge",
+        "garden",
+        "well",
+        "crossroads",
+        "store"
+      ]
+    }
+  },
+  "blocked_edges": [],
+  "commitments": [],
+  "communications": [
+    {
+      "claim": {
+        "key": "resource:store:food",
+        "value": 12
+      },
+      "id": "fixture-message-001",
+      "recipients": [
+        "a01"
+      ],
+      "round": 0,
+      "source": "scenario-rumour",
+      "source_kind": "scenario_fixture",
+      "target": "a01",
+      "text": "A traveller said the old store has 12 food. This report is unverified.",
+      "tick": 0
+    }
+  ],
+  "facts": {
+    "inventory:a01:food": 3,
+    "inventory:a01:stone": 0,
+    "inventory:a01:water": 0,
+    "inventory:a01:wood": 3,
+    "inventory:a02:food": 0,
+    "inventory:a02:stone": 0,
+    "inventory:a02:water": 1,
+    "inventory:a02:wood": 0,
+    "inventory:a03:food": 3,
+    "inventory:a03:stone": 2,
+    "inventory:a03:water": 0,
+    "inventory:a03:wood": 0,
+    "inventory:a04:food": 1,
+    "inventory:a04:stone": 0,
+    "inventory:a04:water": 0,
+    "inventory:a04:wood": 1,
+    "location:a01": "garden",
+    "location:a02": "well",
+    "location:a03": "crossroads",
+    "location:a04": "store",
+    "project:beacon:complete": true,
+    "resource:crossroads:food": 0,
+    "resource:crossroads:stone": 0,
+    "resource:crossroads:water": 0,
+    "resource:crossroads:wood": 0,
+    "resource:garden:food": 28,
+    "resource:garden:stone": 0,
+    "resource:garden:water": 0,
+    "resource:garden:wood": 0,
+    "resource:ridge:food": 0,
+    "resource:ridge:stone": 4,
+    "resource:ridge:water": 0,
+    "resource:ridge:wood": 0,
+    "resource:store:food": 5,
+    "resource:store:stone": 0,
+    "resource:store:water": 0,
+    "resource:store:wood": 4,
+    "resource:well:food": 0,
+    "resource:well:stone": 0,
+    "resource:well:water": 52,
+    "resource:well:wood": 0
+  },
+  "locations": {
+    "crossroads": {
+      "id": "crossroads",
+      "name": "Crossroads",
+      "neighbors": [
+        "store",
+        "well",
+        "ridge"
+      ],
+      "regrowth": {},
+      "resources": {
+        "food": 0,
+        "stone": 0,
+        "water": 0,
+        "wood": 0
+      }
+    },
+    "garden": {
+      "id": "garden",
+      "name": "Hidden garden",
+      "neighbors": [
+        "well",
+        "ridge"
+      ],
+      "regrowth": {
+        "food": 2
+      },
+      "resources": {
+        "food": 28,
+        "stone": 0,
+        "water": 0,
+        "wood": 0
+      }
+    },
+    "ridge": {
+      "id": "ridge",
+      "name": "Rocky ridge",
+      "neighbors": [
+        "crossroads",
+        "garden"
+      ],
+      "regrowth": {},
+      "resources": {
+        "food": 0,
+        "stone": 4,
+        "water": 0,
+        "wood": 0
+      }
+    },
+    "store": {
+      "id": "store",
+      "name": "Old store",
+      "neighbors": [
+        "crossroads"
+      ],
+      "regrowth": {},
+      "resources": {
+        "food": 5,
+        "stone": 0,
+        "water": 0,
+        "wood": 4
+      }
+    },
+    "well": {
+      "id": "well",
+      "name": "Well and garden",
+      "neighbors": [
+        "crossroads",
+        "garden"
+      ],
+      "regrowth": {
+        "water": 3
+      },
+      "resources": {
+        "food": 0,
+        "stone": 0,
+        "water": 52,
+        "wood": 0
+      }
+    }
+  },
+  "population": 4,
+  "projects": {
+    "beacon": {
+      "benefit": {
+        "broadcast": true
+      },
+      "complete": true,
+      "contributed": {
+        "stone": 4,
+        "wood": 4
+      },
+      "contributors": {
+        "a01": 2,
+        "a02": 3,
+        "a03": 1,
+        "a04": 2
+      },
+      "description": "When complete, a say action addressed to all from crossroads reaches residents everywhere.",
+      "id": "beacon",
+      "location": "crossroads",
+      "name": "Shared beacon",
+      "requirements": {
+        "stone": 4,
+        "wood": 4
+      }
+    }
+  },
+  "round": 16,
+  "scenario_id": "crossroads",
+  "schema": "society-world-v1",
+  "seed": 104729,
+  "tick": 80,
+  "triggered_disruptions": [
+    "delivery"
+  ],
+  "turn": 64
+}

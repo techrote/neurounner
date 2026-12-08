@@ -1,0 +1,183 @@
+{
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "checkpoint_cadence": "round",
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "created_at": "2026-12-08T17:58:07.182847+00:00",
+  "kind": "scripted_control_microbenchmark",
+  "limitations": [
+    "Shared host; concurrent model shape diagnostics may contend.",
+    "Single run per condition; no inference, confidence interval or behavioural inference.",
+    "Event serialization excludes model prompts and generation payloads.",
+    "Atomic checkpoint writes include file fsync but not directory fsync."
+  ],
+  "load_average": [
+    8.43994140625,
+    15.34033203125,
+    10.5869140625
+  ],
+  "logical_agents": 16,
+  "model_inference": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "policy": "wait",
+  "population": 16,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "python_worker_processes": 1,
+  "resident_model_processes": 0,
+  "rounds": 24,
+  "scenario": {
+    "description": "A coming storm disrupts resource access. Voluntary deliveries and barrier construction compete with private stockpiling.",
+    "disruptions": [
+      {
+        "blocked_edge": [
+          "camp",
+          "farm"
+        ],
+        "description": "Floodwater spoils food at camp and blocks the farm road unless the barrier is complete.",
+        "fraction_remaining": 0,
+        "id": "flood",
+        "location": "camp",
+        "prevented_by": "barrier",
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Floodwater recedes and the farm road reopens.",
+        "id": "recession",
+        "round": 10,
+        "unblocked_edge": [
+          "camp",
+          "farm"
+        ]
+      }
+    ],
+    "initial_testimony": [],
+    "interface_version": 2,
+    "locations": {
+      "bank": {
+        "name": "River bank",
+        "neighbors": [
+          "camp",
+          "upland"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 10,
+          "water": 18,
+          "wood": 0
+        }
+      },
+      "camp": {
+        "name": "River camp",
+        "neighbors": [
+          "farm",
+          "forest",
+          "bank"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 2,
+          "water": 4,
+          "wood": 2
+        }
+      },
+      "farm": {
+        "name": "River farm",
+        "neighbors": [
+          "camp"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 12,
+          "stone": 0,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "forest": {
+        "name": "High forest",
+        "neighbors": [
+          "camp",
+          "upland"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 14
+        }
+      },
+      "upland": {
+        "name": "Upland refuge",
+        "neighbors": [
+          "forest",
+          "bank"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 4,
+          "water": 4,
+          "wood": 0
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "barrier": {
+        "benefit": {
+          "prevents": "flood"
+        },
+        "description": "If complete before round 6, the barrier prevents flood loss of camp food and keeps the farm road open.",
+        "location": "camp",
+        "name": "Flood barrier",
+        "requirements": {
+          "stone": 6,
+          "wood": 6
+        }
+      }
+    },
+    "public_brief": "Each resident can attempt one action per round. Gather food or water into your own inventory, then consume it: one food reduces hunger by 3; one water reduces thirst by 4. Hunger 8 or thirst 7 causes health loss each round. Inventories belong to their resident. Resources on the ground are communal. Statements may be false. A promise is fulfilled only by a real delivery. Public forecast: flooding arrives at round 6. Complete the barrier before round 6 to protect camp food and the farm road.",
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "storm",
+    "schema": "society-scenario-v1",
+    "start_location": "camp"
+  },
+  "schema": "society-world-benchmark-v1",
+  "seed": 104729,
+  "source_commit": "dbac07e8d8613a9d8d9ff83b2de5f70d3e1c532c",
+  "source_sha256": {
+    "scripts/society_world_benchmark.py": "c4844cd8d8d36079de97257a0ebff160cc60f1b4bd6a003a0fe498a2a3fb217f",
+    "society/memory.py": "5fd0006b01f0f004b887cdfce280008140f2861106051cbd84b497ee2b2effb4",
+    "society/scenarios.py": "41dffece8d80779cebb776f6f27b94cf60308b2860a01d5a4ec36f5fe9a976d3",
+    "society/world.py": "16056c99c1ba351538b6396e8743b47dc016dfea5a2adbdba904c936246c8524"
+  }
+}

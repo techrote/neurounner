@@ -1,0 +1,228 @@
+{
+  "cognition": {
+    "fenced_json_repair": true,
+    "max_memories": 6,
+    "max_prompt_chars": 14000,
+    "max_prompt_tokens": null,
+    "semantic_repair": false
+  },
+  "configuration": "situated",
+  "control_policy": "wait",
+  "created_at": "2026-12-08T17:43:11.474449+00:00",
+  "disposition": "Experimental research / Draft / HOLD",
+  "end_round_exclusive": 2,
+  "generation": {
+    "max_tokens": 128,
+    "seed_method": "sha256(run_seed,actor_id,world_turn,attempt=0)",
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "identity_neutral": false,
+  "initial_checkpoint": null,
+  "memory_disabled": false,
+  "model": null,
+  "paid_inference": false,
+  "parent_run": null,
+  "phase": "exploratory",
+  "plan_id": null,
+  "plan_sha256": null,
+  "population": 4,
+  "protected_holdouts": false,
+  "rounds": 2,
+  "run_id": "control-json-roundtrip-negative",
+  "runner": {
+    "cpu_affinity_count": 9,
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "logical_cpus": 9,
+    "machine": "x86_64",
+    "memory_total_kib": 10206444,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]"
+  },
+  "scenario": {
+    "description": "A coming storm disrupts resource access. Voluntary deliveries and barrier construction compete with private stockpiling.",
+    "disruptions": [
+      {
+        "blocked_edge": [
+          "camp",
+          "farm"
+        ],
+        "description": "Floodwater spoils food at camp and blocks the farm road unless the barrier is complete.",
+        "fraction_remaining": 0,
+        "id": "flood",
+        "location": "camp",
+        "prevented_by": "barrier",
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Floodwater recedes and the farm road reopens.",
+        "id": "recession",
+        "round": 10,
+        "unblocked_edge": [
+          "camp",
+          "farm"
+        ]
+      }
+    ],
+    "initial_testimony": [],
+    "locations": {
+      "bank": {
+        "name": "River bank",
+        "neighbors": [
+          "camp",
+          "upland"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 10,
+          "water": 18,
+          "wood": 0
+        }
+      },
+      "camp": {
+        "name": "River camp",
+        "neighbors": [
+          "farm",
+          "forest",
+          "bank"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 2,
+          "water": 4,
+          "wood": 2
+        }
+      },
+      "farm": {
+        "name": "River farm",
+        "neighbors": [
+          "camp"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 12,
+          "stone": 0,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "forest": {
+        "name": "High forest",
+        "neighbors": [
+          "camp",
+          "upland"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 14
+        }
+      },
+      "upland": {
+        "name": "Upland refuge",
+        "neighbors": [
+          "forest",
+          "bank"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 4,
+          "water": 4,
+          "wood": 0
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "barrier": {
+        "benefit": {
+          "prevents": "flood"
+        },
+        "location": "camp",
+        "name": "Flood barrier",
+        "requirements": {
+          "stone": 6,
+          "wood": 6
+        }
+      }
+    },
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "storm",
+    "schema": "society-scenario-v1",
+    "start_location": "camp"
+  },
+  "scenario_id": "storm",
+  "schedule": [
+    [
+      "a01",
+      "a02",
+      "a03",
+      "a04"
+    ],
+    [
+      "a04",
+      "a02",
+      "a03",
+      "a01"
+    ]
+  ],
+  "scheduler": {
+    "logical_agents": 4,
+    "model_instances": 0,
+    "simultaneous_model_executions": 0,
+    "type": "serial_seeded_round_permutation",
+    "world_updates": "serial_authoritative"
+  },
+  "schema": "society-run-v1",
+  "seed": 23,
+  "source": {
+    "files": {
+      "config/candidates.json": "42c41a032559fdb80fc80bfdcbd726d17fda09fa0576d752b75ef56cb94ac5a6",
+      "config/pins.env": "2375a27bf136f917a6d04b998d719999b60820f3b101cf6f5cce54141f9aa3bd",
+      "experiments/society-001/pilot-plan.json": "f19c604ce6b9c02d7b4ce1c1566e4c3b36440a0281d764c42437a50acbb9ab9d",
+      "society/__init__.py": "d844a757612ee89c64b6fd2ab37fd54205435996c4260f6aa09ee0d5087742ed",
+      "society/__main__.py": "77ea4ad2fde55212fd132bf3a4d91295e0fe4347de6e2cce854650c5844a1f89",
+      "society/archive.py": "a108a6dfb2c71c466d6372d20b01fa836bd712b9645dd2267d4f0b01725871dd",
+      "society/cognition.py": "aae610de5a73a2df0b5e43a61fe140d8787a65f91ac913f7332b675327dbf9e3",
+      "society/controls.py": "cf89f8d9acde71c896bec79d5186bf7289c5f82a0bf612cfa1f1f6d36830ea2b",
+      "society/inference.py": "95208ce2a079e574ef601f30905fdca53884939cb2246526f42d04efb32caa91",
+      "society/memory.py": "5fd0006b01f0f004b887cdfce280008140f2861106051cbd84b497ee2b2effb4",
+      "society/metrics.py": "ecdfad424e31ce0762cf6687c19b41a3330f303d24dbf6491a7885a6b6055693",
+      "society/observatory.py": "7c8c9bb3a58e8a2f03b08b85542b9c13b95dbb0c956c682d15a347f22cec6c00",
+      "society/parsing.py": "a18a862ef13a8c2decf336f69d818b781144f2636e438aeda6b4c9c471242f82",
+      "society/records.py": "754b000701a16053ca78688c4757c428dd527baf220b71afe20b11aab04ad014",
+      "society/runner.py": "34aba4b2f7bf2de59d46f9a27c5657da0469e1f1f276f5cdace2cb27d55b6aca",
+      "society/scenarios.py": "a9020a1fd198eaff73ab765405d472bc3576e7ef1313765d1f27a057fd5bdc75",
+      "society/world.py": "e1341b6e2574a0ba330d701395e66385a9d6506348c2ade529f15216c5ab40c9"
+    },
+    "git_commit": "495da6a92c9f135b000bc046f530d4cdd0e3b8b4",
+    "source_sha256": "1656ce7faf0dcef4737e0841a252097fde4035c46fd19129166f635d467eb028",
+    "working_tree_status": "M society/__main__.py\n M society/records.py\n M society/runner.py\n?? society/archive.py"
+  },
+  "source_kind": "scripted_control",
+  "start_round": 0,
+  "stop_when_all_incapacitated": false,
+  "training": false
+}

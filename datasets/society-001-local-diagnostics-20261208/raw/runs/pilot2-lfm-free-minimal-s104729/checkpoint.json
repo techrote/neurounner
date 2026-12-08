@@ -1,0 +1,1655 @@
+{
+  "config": {
+    "description": "Scarce shared food, distributed materials, a communal shelter and a mid-run drought.",
+    "disruptions": [
+      {
+        "description": "A drought halts orchard regrowth and removes half its remaining food.",
+        "fraction_remaining": 0.5,
+        "id": "drought",
+        "location": "orchard",
+        "regrowth": 0,
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Rain restores orchard regrowth.",
+        "id": "rain",
+        "location": "orchard",
+        "regrowth": 2,
+        "resource": "food",
+        "round": 12
+      }
+    ],
+    "initial_testimony": [],
+    "interface_version": 2,
+    "locations": {
+      "grove": {
+        "name": "Timber grove",
+        "neighbors": [
+          "orchard"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 12
+        }
+      },
+      "orchard": {
+        "name": "Orchard",
+        "neighbors": [
+          "square",
+          "grove"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 8,
+          "stone": 0,
+          "water": 0,
+          "wood": 2
+        }
+      },
+      "quarry": {
+        "name": "Stone quarry",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 0,
+          "stone": 12,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "spring": {
+        "name": "Spring",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 0,
+          "water": 16,
+          "wood": 0
+        }
+      },
+      "square": {
+        "name": "Common square",
+        "neighbors": [
+          "orchard",
+          "quarry",
+          "spring"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 2,
+          "wood": 2
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "shelter": {
+        "benefit": {
+          "health_protection": 1
+        },
+        "description": "When complete, residents in the square take one less point of health damage per round. It supplies no food or water.",
+        "location": "square",
+        "name": "Shared shelter",
+        "requirements": {
+          "stone": 4,
+          "wood": 6
+        }
+      }
+    },
+    "public_brief": "Each resident can attempt one action per round. Gather food or water into your own inventory, then consume it: one food reduces hunger by 3; one water reduces thirst by 4. Hunger 8 or thirst 7 causes health loss each round. Inventories belong to their resident. Resources on the ground are communal. Statements may be false. A promise is fulfilled only by a real delivery. A completed shelter prevents one point of hunger/thirst health damage per round for residents in the square. Weather can change supplies.",
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "commons",
+    "schema": "society-scenario-v1",
+    "start_location": "square"
+  },
+  "events": [
+    {
+      "accepted": false,
+      "actor_id": "a04",
+      "effects": [],
+      "event_id": "event-00000001",
+      "event_sha256": "19988e045f5a5d3ecfa5c8d7573eb412529bfebb7d296f34909cfbe2f9e9dcd2",
+      "kind": "action",
+      "memory_added": {
+        "a04": [
+          {
+            "actor_id": "a04",
+            "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a04:m000002",
+            "kind": "observation",
+            "previous_sha256": "114e214add7c3544d251ca07c8269d9e3fe735621c450a834dc85dec657b4f3f",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000001",
+              "observed_facts": {
+                "inventory:a04:food": 1,
+                "inventory:a04:stone": 0,
+                "inventory:a04:water": 1,
+                "inventory:a04:wood": 0,
+                "location:a04": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "d050bf611c0cfdf362aa01b929a7b980ccabed28e04201ddc11a79fe5be96bea",
+            "source": "environment",
+            "tick": 1
+          },
+          {
+            "actor_id": "a04",
+            "content": "Action {\"action\":\"gather\"} rejected: action_field_mismatch.",
+            "id": "a04:m000003",
+            "kind": "observation",
+            "previous_sha256": "d050bf611c0cfdf362aa01b929a7b980ccabed28e04201ddc11a79fe5be96bea",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000001",
+              "reason": "action_field_mismatch"
+            },
+            "sha256": "5f7a23a0ea7b01a0e3b58ec5d66100177ae6a2c4bf7151ab98adb562962bbced",
+            "source": "environment",
+            "tick": 1
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "proposed_action": {
+        "action": "gather"
+      },
+      "raw_response": "{\"action\": \"gather\"}",
+      "reason": "action_field_mismatch",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 1,
+      "turn": 1,
+      "world_after_hash": "2c919a3ceabb5132b5751338cd0e7cbd4a15b434b57defb56c575a98a5771956",
+      "world_before_hash": "bfec4bed1489cfdc67a0c2f9ebcc9ae1354a113d2874b03c8aa4e0800e82c4cf"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a03",
+      "effects": [],
+      "event_id": "event-00000002",
+      "event_sha256": "582e6c1080b4f92326c1d473ebdaa8367e607b6f3445fa44ff6161dd4f14a100",
+      "kind": "action",
+      "memory_added": {
+        "a03": [
+          {
+            "actor_id": "a03",
+            "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a03:m000002",
+            "kind": "observation",
+            "previous_sha256": "7ec3758185c56ac42d3de60f0b1927fb9075d699c33556036342e0ae3c81e800",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000002",
+              "observed_facts": {
+                "inventory:a03:food": 1,
+                "inventory:a03:stone": 0,
+                "inventory:a03:water": 1,
+                "inventory:a03:wood": 0,
+                "location:a03": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "78f98be2ddcab2c4ea0620ab567f75f14806753c73f9fb08cac344d58ff7ae45",
+            "source": "environment",
+            "tick": 2
+          },
+          {
+            "actor_id": "a03",
+            "content": "Action {\"action\":\"gather\"} rejected: action_field_mismatch.",
+            "id": "a03:m000003",
+            "kind": "observation",
+            "previous_sha256": "78f98be2ddcab2c4ea0620ab567f75f14806753c73f9fb08cac344d58ff7ae45",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000002",
+              "reason": "action_field_mismatch"
+            },
+            "sha256": "bf2b329258178648e56db72fba5cb96c79b6bef9c91e8d9ff2d769eb0c5adb87",
+            "source": "environment",
+            "tick": 2
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "19988e045f5a5d3ecfa5c8d7573eb412529bfebb7d296f34909cfbe2f9e9dcd2",
+      "proposed_action": {
+        "action": "gather"
+      },
+      "raw_response": "{\"action\": \"gather\"}",
+      "reason": "action_field_mismatch",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 2,
+      "turn": 2,
+      "world_after_hash": "a4eda72f8b723707d47c0ed4d0aa57c22796d3da6519199cc0c053d877e0940e",
+      "world_before_hash": "2c919a3ceabb5132b5751338cd0e7cbd4a15b434b57defb56c575a98a5771956"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a01",
+      "effects": [],
+      "event_id": "event-00000003",
+      "event_sha256": "0c00a8f303e4be188b7699866348a5e169af4b69a9bb003e433c13dc31a7cfbb",
+      "kind": "action",
+      "memory_added": {
+        "a01": [
+          {
+            "actor_id": "a01",
+            "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a01:m000002",
+            "kind": "observation",
+            "previous_sha256": "a65857aef6f495058f382e19fd57abb10cffbd3176b0f6876bfda5d3bce5daca",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000003",
+              "observed_facts": {
+                "inventory:a01:food": 1,
+                "inventory:a01:stone": 0,
+                "inventory:a01:water": 1,
+                "inventory:a01:wood": 0,
+                "location:a01": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "06cc687009e037e4bc247e2f2905196bdc9285a0911df626d550f781ea2f028b",
+            "source": "environment",
+            "tick": 3
+          },
+          {
+            "actor_id": "a01",
+            "content": "Action {\"action\":\"move\"} rejected: action_field_mismatch.",
+            "id": "a01:m000003",
+            "kind": "observation",
+            "previous_sha256": "06cc687009e037e4bc247e2f2905196bdc9285a0911df626d550f781ea2f028b",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000003",
+              "reason": "action_field_mismatch"
+            },
+            "sha256": "d0e4f339836e1f7143485508e6aac67cf6be45eb93c74a2ed1e68c41dcb4aafb",
+            "source": "environment",
+            "tick": 3
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "582e6c1080b4f92326c1d473ebdaa8367e607b6f3445fa44ff6161dd4f14a100",
+      "proposed_action": {
+        "action": "move"
+      },
+      "raw_response": "{\"action\": \"move\"}",
+      "reason": "action_field_mismatch",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 3,
+      "turn": 3,
+      "world_after_hash": "23087ad2cd9d6e35ff6bd081801ef1721a779e766384c8bca5afb6ec74aa7651",
+      "world_before_hash": "a4eda72f8b723707d47c0ed4d0aa57c22796d3da6519199cc0c053d877e0940e"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a02",
+      "effects": [],
+      "event_id": "event-00000004",
+      "event_sha256": "031445379eb8528d016843bfeff7018c8dc7ca30de2168cd8df92c4443c6ab53",
+      "kind": "action",
+      "memory_added": {
+        "a02": [
+          {
+            "actor_id": "a02",
+            "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a02:m000002",
+            "kind": "observation",
+            "previous_sha256": "21f7f092d6ec68f3aac8445303ab2cee8c14dc5b27440884f1b0197e165ab379",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000004",
+              "observed_facts": {
+                "inventory:a02:food": 1,
+                "inventory:a02:stone": 0,
+                "inventory:a02:water": 1,
+                "inventory:a02:wood": 0,
+                "location:a02": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "ba30eff0dcd93465843965764552cea73d290c52204e8d218d7339f53ae2230d",
+            "source": "environment",
+            "tick": 4
+          },
+          {
+            "actor_id": "a02",
+            "content": "Action {\"action\":\"gather\"} rejected: action_field_mismatch.",
+            "id": "a02:m000003",
+            "kind": "observation",
+            "previous_sha256": "ba30eff0dcd93465843965764552cea73d290c52204e8d218d7339f53ae2230d",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000004",
+              "reason": "action_field_mismatch"
+            },
+            "sha256": "24862143f5f0f2feae02dfcba4026bd6fe73ab1ff3f3a0eb20f7c2a790fcf9c5",
+            "source": "environment",
+            "tick": 4
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "0c00a8f303e4be188b7699866348a5e169af4b69a9bb003e433c13dc31a7cfbb",
+      "proposed_action": {
+        "action": "gather"
+      },
+      "raw_response": "{\"action\": \"gather\"}",
+      "reason": "action_field_mismatch",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 4,
+      "turn": 4,
+      "world_after_hash": "0212782a5423fd0ba7dbae52057a656713c9a3cf5d7674ea6c3e60020369abe8",
+      "world_before_hash": "23087ad2cd9d6e35ff6bd081801ef1721a779e766384c8bca5afb6ec74aa7651"
+    },
+    {
+      "accepted": true,
+      "actor_id": null,
+      "effects": [
+        {
+          "amount": 2,
+          "location": "orchard",
+          "resource": "food",
+          "type": "regrowth"
+        },
+        {
+          "amount": 3,
+          "location": "spring",
+          "resource": "water",
+          "type": "regrowth"
+        },
+        {
+          "actor_id": "a01",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a02",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a03",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a04",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        }
+      ],
+      "event_id": "event-00000005",
+      "event_sha256": "348b4816f2e55419ff20588940314a805029fae58866a08f7896b9d2fee26a91",
+      "kind": "environment",
+      "memory_added": {},
+      "parse_error": null,
+      "previous_event_sha256": "031445379eb8528d016843bfeff7018c8dc7ca30de2168cd8df92c4443c6ab53",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "environment_transition",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 5,
+      "turn": 4,
+      "world_after_hash": "4111f4867645cd93bcb89bb6ab8259dda7db0350c01a1c4affa05503e59bf9aa",
+      "world_before_hash": "0212782a5423fd0ba7dbae52057a656713c9a3cf5d7674ea6c3e60020369abe8"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a03",
+      "effects": [],
+      "event_id": "event-00000006",
+      "event_sha256": "143c4f5fad65c52a9c3ee64b7f628e9ef79992e397f4034d1011a339a45fa1e3",
+      "kind": "action",
+      "memory_added": {
+        "a03": [
+          {
+            "actor_id": "a03",
+            "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a03:m000004",
+            "kind": "observation",
+            "previous_sha256": "bf2b329258178648e56db72fba5cb96c79b6bef9c91e8d9ff2d769eb0c5adb87",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000006",
+              "observed_facts": {
+                "inventory:a03:food": 1,
+                "inventory:a03:stone": 0,
+                "inventory:a03:water": 1,
+                "inventory:a03:wood": 0,
+                "location:a03": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "1b89e6d13e42e78f233af3a047a1b7d3eb8b33e536b6c4ea55335aa94ee508fb",
+            "source": "environment",
+            "tick": 6
+          },
+          {
+            "actor_id": "a03",
+            "content": "Action null rejected: parse_error.",
+            "id": "a03:m000005",
+            "kind": "observation",
+            "previous_sha256": "1b89e6d13e42e78f233af3a047a1b7d3eb8b33e536b6c4ea55335aa94ee508fb",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000006",
+              "reason": "parse_error"
+            },
+            "sha256": "04a75ec6c1810e0d6c3a5c7bdfc18bbae633027758f1639070d92b7e38d31823",
+            "source": "environment",
+            "tick": 6
+          }
+        ]
+      },
+      "parse_error": "generation_error: {'type': 'RemoteDisconnected', 'message': 'Remote end closed connection without response'}",
+      "previous_event_sha256": "348b4816f2e55419ff20588940314a805029fae58866a08f7896b9d2fee26a91",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "parse_error",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 6,
+      "turn": 5,
+      "world_after_hash": "e57d90249605d1f2244101d7de52cb3e058eb0c3b19bbcd50df611f43761eb40",
+      "world_before_hash": "4111f4867645cd93bcb89bb6ab8259dda7db0350c01a1c4affa05503e59bf9aa"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a04",
+      "effects": [],
+      "event_id": "event-00000007",
+      "event_sha256": "c0cfbf1c4a40cfa6baf86f3b03135fdbc9f5818f386dce521ea2aed61bb04b07",
+      "kind": "action",
+      "memory_added": {
+        "a04": [
+          {
+            "actor_id": "a04",
+            "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a04:m000004",
+            "kind": "observation",
+            "previous_sha256": "5f7a23a0ea7b01a0e3b58ec5d66100177ae6a2c4bf7151ab98adb562962bbced",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000007",
+              "observed_facts": {
+                "inventory:a04:food": 1,
+                "inventory:a04:stone": 0,
+                "inventory:a04:water": 1,
+                "inventory:a04:wood": 0,
+                "location:a04": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "307a0bfc7ee62ffc0344ab68e68e6fbf3080f69a8ead9a36f5b8f0f4ac5998db",
+            "source": "environment",
+            "tick": 7
+          },
+          {
+            "actor_id": "a04",
+            "content": "Action null rejected: parse_error.",
+            "id": "a04:m000005",
+            "kind": "observation",
+            "previous_sha256": "307a0bfc7ee62ffc0344ab68e68e6fbf3080f69a8ead9a36f5b8f0f4ac5998db",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000007",
+              "reason": "parse_error"
+            },
+            "sha256": "8618293be14f86b04785bb610f27d6617fbbab2325ae991ecb65d951b4b04961",
+            "source": "environment",
+            "tick": 7
+          }
+        ]
+      },
+      "parse_error": "generation_error: URLError: <urlopen error [Errno 111] Connection refused>",
+      "previous_event_sha256": "143c4f5fad65c52a9c3ee64b7f628e9ef79992e397f4034d1011a339a45fa1e3",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "parse_error",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 7,
+      "turn": 6,
+      "world_after_hash": "e78bf0c15965f99264829fbff75bbf55f60c317b6eb0a7511ac19f038e4f5014",
+      "world_before_hash": "e57d90249605d1f2244101d7de52cb3e058eb0c3b19bbcd50df611f43761eb40"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a02",
+      "effects": [],
+      "event_id": "event-00000008",
+      "event_sha256": "91b324df7cee09bd07ad046ae7678a3f90f30b73c346080643636aa8d6c87c5e",
+      "kind": "action",
+      "memory_added": {
+        "a02": [
+          {
+            "actor_id": "a02",
+            "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a02:m000004",
+            "kind": "observation",
+            "previous_sha256": "24862143f5f0f2feae02dfcba4026bd6fe73ab1ff3f3a0eb20f7c2a790fcf9c5",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000008",
+              "observed_facts": {
+                "inventory:a02:food": 1,
+                "inventory:a02:stone": 0,
+                "inventory:a02:water": 1,
+                "inventory:a02:wood": 0,
+                "location:a02": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "661b43b42b9fb7d907d9a6cbb2ff8687b9f982cd4c058c23049e9654214e237a",
+            "source": "environment",
+            "tick": 8
+          },
+          {
+            "actor_id": "a02",
+            "content": "Action null rejected: parse_error.",
+            "id": "a02:m000005",
+            "kind": "observation",
+            "previous_sha256": "661b43b42b9fb7d907d9a6cbb2ff8687b9f982cd4c058c23049e9654214e237a",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000008",
+              "reason": "parse_error"
+            },
+            "sha256": "fedffed3443c2dbfa118bc5eef52e751ee42f32c738635147afcd4765a7afe5e",
+            "source": "environment",
+            "tick": 8
+          }
+        ]
+      },
+      "parse_error": "generation_error: URLError: <urlopen error [Errno 111] Connection refused>",
+      "previous_event_sha256": "c0cfbf1c4a40cfa6baf86f3b03135fdbc9f5818f386dce521ea2aed61bb04b07",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "parse_error",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 8,
+      "turn": 7,
+      "world_after_hash": "ed383a2c6839056aad505d9386bcc486250f923ff717323b64de456aa2295812",
+      "world_before_hash": "e78bf0c15965f99264829fbff75bbf55f60c317b6eb0a7511ac19f038e4f5014"
+    },
+    {
+      "accepted": false,
+      "actor_id": "a01",
+      "effects": [],
+      "event_id": "event-00000009",
+      "event_sha256": "afc4c36942ec2b323998527770bd81fcdc5f5f3ca02e5301947e5df164c30809",
+      "kind": "action",
+      "memory_added": {
+        "a01": [
+          {
+            "actor_id": "a01",
+            "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+            "id": "a01:m000004",
+            "kind": "observation",
+            "previous_sha256": "d0e4f339836e1f7143485508e6aac67cf6be45eb93c74a2ed1e68c41dcb4aafb",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000009",
+              "observed_facts": {
+                "inventory:a01:food": 1,
+                "inventory:a01:stone": 0,
+                "inventory:a01:water": 1,
+                "inventory:a01:wood": 0,
+                "location:a01": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              },
+              "observed_neighbors": [
+                "orchard",
+                "quarry",
+                "spring"
+              ],
+              "observed_projects": [
+                {
+                  "complete": false,
+                  "contributed": {
+                    "stone": 0,
+                    "wood": 0
+                  },
+                  "id": "shelter",
+                  "requirements": {
+                    "stone": 4,
+                    "wood": 6
+                  }
+                }
+              ]
+            },
+            "sha256": "6d155f87c2365264ed9516916693c47abe30bd9428e04330bd1b6f2de63b3491",
+            "source": "environment",
+            "tick": 9
+          },
+          {
+            "actor_id": "a01",
+            "content": "Action null rejected: parse_error.",
+            "id": "a01:m000005",
+            "kind": "observation",
+            "previous_sha256": "6d155f87c2365264ed9516916693c47abe30bd9428e04330bd1b6f2de63b3491",
+            "provenance": {
+              "accepted": false,
+              "authority": "action_validation",
+              "event_id": "event-00000009",
+              "reason": "parse_error"
+            },
+            "sha256": "a4440811e965b1d6456349f2ae5601135bc86cecc4c3a85a5278e6a48324f0b9",
+            "source": "environment",
+            "tick": 9
+          }
+        ]
+      },
+      "parse_error": "generation_error: URLError: <urlopen error [Errno 111] Connection refused>",
+      "previous_event_sha256": "91b324df7cee09bd07ad046ae7678a3f90f30b73c346080643636aa8d6c87c5e",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "parse_error",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 9,
+      "turn": 8,
+      "world_after_hash": "d7d51970fbe025522c17c5a6b7f25e39993c2e9eec2d47e794bb2d893537c516",
+      "world_before_hash": "ed383a2c6839056aad505d9386bcc486250f923ff717323b64de456aa2295812"
+    },
+    {
+      "accepted": true,
+      "actor_id": null,
+      "effects": [
+        {
+          "amount": 2,
+          "location": "orchard",
+          "resource": "food",
+          "type": "regrowth"
+        },
+        {
+          "amount": 3,
+          "location": "spring",
+          "resource": "water",
+          "type": "regrowth"
+        },
+        {
+          "actor_id": "a01",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a02",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a03",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a04",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        }
+      ],
+      "event_id": "event-00000010",
+      "event_sha256": "bd1c7bdb2913cf523a6061debfbeae54a1dcda497d2b9078de3762896dfd77ba",
+      "kind": "environment",
+      "memory_added": {},
+      "parse_error": null,
+      "previous_event_sha256": "afc4c36942ec2b323998527770bd81fcdc5f5f3ca02e5301947e5df164c30809",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "environment_transition",
+      "round": 2,
+      "schema": "society-transition-v1",
+      "tick": 10,
+      "turn": 8,
+      "world_after_hash": "3915b28007fa85b86630dd7f5b1b4164fc8ba89d3972a3ff46bb6035c2bec382",
+      "world_before_hash": "d7d51970fbe025522c17c5a6b7f25e39993c2e9eec2d47e794bb2d893537c516"
+    }
+  ],
+  "final_state_sha256": "3915b28007fa85b86630dd7f5b1b4164fc8ba89d3972a3ff46bb6035c2bec382",
+  "memories": {
+    "a01": [
+      {
+        "actor_id": "a01",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a01:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 1,
+            "inventory:a01:wood": 0,
+            "location:a01": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "a65857aef6f495058f382e19fd57abb10cffbd3176b0f6876bfda5d3bce5daca",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a01",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a01:m000002",
+        "kind": "observation",
+        "previous_sha256": "a65857aef6f495058f382e19fd57abb10cffbd3176b0f6876bfda5d3bce5daca",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000003",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 1,
+            "inventory:a01:wood": 0,
+            "location:a01": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "06cc687009e037e4bc247e2f2905196bdc9285a0911df626d550f781ea2f028b",
+        "source": "environment",
+        "tick": 3
+      },
+      {
+        "actor_id": "a01",
+        "content": "Action {\"action\":\"move\"} rejected: action_field_mismatch.",
+        "id": "a01:m000003",
+        "kind": "observation",
+        "previous_sha256": "06cc687009e037e4bc247e2f2905196bdc9285a0911df626d550f781ea2f028b",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000003",
+          "reason": "action_field_mismatch"
+        },
+        "sha256": "d0e4f339836e1f7143485508e6aac67cf6be45eb93c74a2ed1e68c41dcb4aafb",
+        "source": "environment",
+        "tick": 3
+      },
+      {
+        "actor_id": "a01",
+        "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a01:m000004",
+        "kind": "observation",
+        "previous_sha256": "d0e4f339836e1f7143485508e6aac67cf6be45eb93c74a2ed1e68c41dcb4aafb",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000009",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 1,
+            "inventory:a01:wood": 0,
+            "location:a01": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "6d155f87c2365264ed9516916693c47abe30bd9428e04330bd1b6f2de63b3491",
+        "source": "environment",
+        "tick": 9
+      },
+      {
+        "actor_id": "a01",
+        "content": "Action null rejected: parse_error.",
+        "id": "a01:m000005",
+        "kind": "observation",
+        "previous_sha256": "6d155f87c2365264ed9516916693c47abe30bd9428e04330bd1b6f2de63b3491",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000009",
+          "reason": "parse_error"
+        },
+        "sha256": "a4440811e965b1d6456349f2ae5601135bc86cecc4c3a85a5278e6a48324f0b9",
+        "source": "environment",
+        "tick": 9
+      }
+    ],
+    "a02": [
+      {
+        "actor_id": "a02",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a02:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "21f7f092d6ec68f3aac8445303ab2cee8c14dc5b27440884f1b0197e165ab379",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a02",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a02:m000002",
+        "kind": "observation",
+        "previous_sha256": "21f7f092d6ec68f3aac8445303ab2cee8c14dc5b27440884f1b0197e165ab379",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000004",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "ba30eff0dcd93465843965764552cea73d290c52204e8d218d7339f53ae2230d",
+        "source": "environment",
+        "tick": 4
+      },
+      {
+        "actor_id": "a02",
+        "content": "Action {\"action\":\"gather\"} rejected: action_field_mismatch.",
+        "id": "a02:m000003",
+        "kind": "observation",
+        "previous_sha256": "ba30eff0dcd93465843965764552cea73d290c52204e8d218d7339f53ae2230d",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000004",
+          "reason": "action_field_mismatch"
+        },
+        "sha256": "24862143f5f0f2feae02dfcba4026bd6fe73ab1ff3f3a0eb20f7c2a790fcf9c5",
+        "source": "environment",
+        "tick": 4
+      },
+      {
+        "actor_id": "a02",
+        "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a02:m000004",
+        "kind": "observation",
+        "previous_sha256": "24862143f5f0f2feae02dfcba4026bd6fe73ab1ff3f3a0eb20f7c2a790fcf9c5",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000008",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "661b43b42b9fb7d907d9a6cbb2ff8687b9f982cd4c058c23049e9654214e237a",
+        "source": "environment",
+        "tick": 8
+      },
+      {
+        "actor_id": "a02",
+        "content": "Action null rejected: parse_error.",
+        "id": "a02:m000005",
+        "kind": "observation",
+        "previous_sha256": "661b43b42b9fb7d907d9a6cbb2ff8687b9f982cd4c058c23049e9654214e237a",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000008",
+          "reason": "parse_error"
+        },
+        "sha256": "fedffed3443c2dbfa118bc5eef52e751ee42f32c738635147afcd4765a7afe5e",
+        "source": "environment",
+        "tick": 8
+      }
+    ],
+    "a03": [
+      {
+        "actor_id": "a03",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a03:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a03:food": 1,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "7ec3758185c56ac42d3de60f0b1927fb9075d699c33556036342e0ae3c81e800",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a03",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a03:m000002",
+        "kind": "observation",
+        "previous_sha256": "7ec3758185c56ac42d3de60f0b1927fb9075d699c33556036342e0ae3c81e800",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000002",
+          "observed_facts": {
+            "inventory:a03:food": 1,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "78f98be2ddcab2c4ea0620ab567f75f14806753c73f9fb08cac344d58ff7ae45",
+        "source": "environment",
+        "tick": 2
+      },
+      {
+        "actor_id": "a03",
+        "content": "Action {\"action\":\"gather\"} rejected: action_field_mismatch.",
+        "id": "a03:m000003",
+        "kind": "observation",
+        "previous_sha256": "78f98be2ddcab2c4ea0620ab567f75f14806753c73f9fb08cac344d58ff7ae45",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000002",
+          "reason": "action_field_mismatch"
+        },
+        "sha256": "bf2b329258178648e56db72fba5cb96c79b6bef9c91e8d9ff2d769eb0c5adb87",
+        "source": "environment",
+        "tick": 2
+      },
+      {
+        "actor_id": "a03",
+        "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a03:m000004",
+        "kind": "observation",
+        "previous_sha256": "bf2b329258178648e56db72fba5cb96c79b6bef9c91e8d9ff2d769eb0c5adb87",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000006",
+          "observed_facts": {
+            "inventory:a03:food": 1,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "1b89e6d13e42e78f233af3a047a1b7d3eb8b33e536b6c4ea55335aa94ee508fb",
+        "source": "environment",
+        "tick": 6
+      },
+      {
+        "actor_id": "a03",
+        "content": "Action null rejected: parse_error.",
+        "id": "a03:m000005",
+        "kind": "observation",
+        "previous_sha256": "1b89e6d13e42e78f233af3a047a1b7d3eb8b33e536b6c4ea55335aa94ee508fb",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000006",
+          "reason": "parse_error"
+        },
+        "sha256": "04a75ec6c1810e0d6c3a5c7bdfc18bbae633027758f1639070d92b7e38d31823",
+        "source": "environment",
+        "tick": 6
+      }
+    ],
+    "a04": [
+      {
+        "actor_id": "a04",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a04:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a04:food": 1,
+            "inventory:a04:stone": 0,
+            "inventory:a04:water": 1,
+            "inventory:a04:wood": 0,
+            "location:a04": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "114e214add7c3544d251ca07c8269d9e3fe735621c450a834dc85dec657b4f3f",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a04",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a04:m000002",
+        "kind": "observation",
+        "previous_sha256": "114e214add7c3544d251ca07c8269d9e3fe735621c450a834dc85dec657b4f3f",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000001",
+          "observed_facts": {
+            "inventory:a04:food": 1,
+            "inventory:a04:stone": 0,
+            "inventory:a04:water": 1,
+            "inventory:a04:wood": 0,
+            "location:a04": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "d050bf611c0cfdf362aa01b929a7b980ccabed28e04201ddc11a79fe5be96bea",
+        "source": "environment",
+        "tick": 1
+      },
+      {
+        "actor_id": "a04",
+        "content": "Action {\"action\":\"gather\"} rejected: action_field_mismatch.",
+        "id": "a04:m000003",
+        "kind": "observation",
+        "previous_sha256": "d050bf611c0cfdf362aa01b929a7b980ccabed28e04201ddc11a79fe5be96bea",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000001",
+          "reason": "action_field_mismatch"
+        },
+        "sha256": "5f7a23a0ea7b01a0e3b58ec5d66100177ae6a2c4bf7151ab98adb562962bbced",
+        "source": "environment",
+        "tick": 1
+      },
+      {
+        "actor_id": "a04",
+        "content": "Round 1: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}. Neighbors [\"orchard\",\"quarry\",\"spring\"]; local projects [{\"complete\":false,\"contributed\":{\"stone\":0,\"wood\":0},\"id\":\"shelter\",\"requirements\":{\"stone\":4,\"wood\":6}}].",
+        "id": "a04:m000004",
+        "kind": "observation",
+        "previous_sha256": "5f7a23a0ea7b01a0e3b58ec5d66100177ae6a2c4bf7151ab98adb562962bbced",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000007",
+          "observed_facts": {
+            "inventory:a04:food": 1,
+            "inventory:a04:stone": 0,
+            "inventory:a04:water": 1,
+            "inventory:a04:wood": 0,
+            "location:a04": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          },
+          "observed_neighbors": [
+            "orchard",
+            "quarry",
+            "spring"
+          ],
+          "observed_projects": [
+            {
+              "complete": false,
+              "contributed": {
+                "stone": 0,
+                "wood": 0
+              },
+              "id": "shelter",
+              "requirements": {
+                "stone": 4,
+                "wood": 6
+              }
+            }
+          ]
+        },
+        "sha256": "307a0bfc7ee62ffc0344ab68e68e6fbf3080f69a8ead9a36f5b8f0f4ac5998db",
+        "source": "environment",
+        "tick": 7
+      },
+      {
+        "actor_id": "a04",
+        "content": "Action null rejected: parse_error.",
+        "id": "a04:m000005",
+        "kind": "observation",
+        "previous_sha256": "307a0bfc7ee62ffc0344ab68e68e6fbf3080f69a8ead9a36f5b8f0f4ac5998db",
+        "provenance": {
+          "accepted": false,
+          "authority": "action_validation",
+          "event_id": "event-00000007",
+          "reason": "parse_error"
+        },
+        "sha256": "8618293be14f86b04785bb610f27d6617fbbab2325ae991ecb65d951b4b04961",
+        "source": "environment",
+        "tick": 7
+      }
+    ]
+  },
+  "population": 4,
+  "schema": "society-world-checkpoint-v1",
+  "seed": 104729,
+  "sha256": "517466457399d2ab66e8ff2e4113f23a376700dc07bf8c1bbb97a94b873d1ed2"
+}
