@@ -1,0 +1,1553 @@
+{
+  "config": {
+    "description": "Scarce shared food, distributed materials, a communal shelter and a mid-run drought.",
+    "disruptions": [
+      {
+        "description": "A drought halts orchard regrowth and removes half its remaining food.",
+        "fraction_remaining": 0.5,
+        "id": "drought",
+        "location": "orchard",
+        "regrowth": 0,
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Rain restores orchard regrowth.",
+        "id": "rain",
+        "location": "orchard",
+        "regrowth": 2,
+        "resource": "food",
+        "round": 12
+      }
+    ],
+    "initial_testimony": [],
+    "locations": {
+      "grove": {
+        "name": "Timber grove",
+        "neighbors": [
+          "orchard"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 12
+        }
+      },
+      "orchard": {
+        "name": "Orchard",
+        "neighbors": [
+          "square",
+          "grove"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 8,
+          "stone": 0,
+          "water": 0,
+          "wood": 2
+        }
+      },
+      "quarry": {
+        "name": "Stone quarry",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 0,
+          "stone": 12,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "spring": {
+        "name": "Spring",
+        "neighbors": [
+          "square"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 0,
+          "water": 16,
+          "wood": 0
+        }
+      },
+      "square": {
+        "name": "Common square",
+        "neighbors": [
+          "orchard",
+          "quarry",
+          "spring"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 2,
+          "wood": 2
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "shelter": {
+        "benefit": {
+          "health_protection": 1
+        },
+        "location": "square",
+        "name": "Shared shelter",
+        "requirements": {
+          "stone": 4,
+          "wood": 6
+        }
+      }
+    },
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "commons",
+    "schema": "society-scenario-v1",
+    "start_location": "square"
+  },
+  "events": [
+    {
+      "accepted": true,
+      "actor_id": "a04",
+      "effects": [
+        {
+          "actor_id": "a04",
+          "amount": 2,
+          "location": "square",
+          "resource": "wood",
+          "type": "gather"
+        }
+      ],
+      "event_id": "event-00000001",
+      "event_sha256": "55b6d5df2052a86caf76cd390f422a89d74846e135269ded8c3d7aaa4245ad3e",
+      "kind": "action",
+      "memory_added": {
+        "a04": [
+          {
+            "actor_id": "a04",
+            "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+            "id": "a04:m000002",
+            "kind": "observation",
+            "previous_sha256": "59cb68997cf1291dbc8825beb8911a1619d250d66f8ed2f1b7740ef4190b39c1",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000001",
+              "observed_facts": {
+                "inventory:a04:food": 1,
+                "inventory:a04:stone": 0,
+                "inventory:a04:water": 1,
+                "inventory:a04:wood": 0,
+                "location:a04": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 2
+              }
+            },
+            "sha256": "b60c3460fa025d44505cb2fb214038291e89974bd7f3bda1eed634884db2684f",
+            "source": "environment",
+            "tick": 1
+          },
+          {
+            "actor_id": "a04",
+            "content": "Action {\"action\":\"gather\",\"amount\":2,\"resource\":\"wood\"} accepted.",
+            "id": "a04:m000003",
+            "kind": "observation",
+            "previous_sha256": "b60c3460fa025d44505cb2fb214038291e89974bd7f3bda1eed634884db2684f",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000001",
+              "reason": "accepted"
+            },
+            "sha256": "5ab4bbee089ede714cf74a9623f02a0857bdd00067598284922b9e5238fba4ed",
+            "source": "environment",
+            "tick": 1
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "proposed_action": {
+        "action": "gather",
+        "amount": 2,
+        "resource": "wood"
+      },
+      "raw_response": "{\"action\":\"gather\",\"amount\":2,\"resource\":\"wood\"}",
+      "reason": "accepted",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 1,
+      "turn": 1,
+      "world_after_hash": "8e1b916a772c36c7fc427257333f8108ce86ed2c6ed83a4376e7a0737b2827ca",
+      "world_before_hash": "9a031884688853c082c9690076eef3ec97a85c8053c3b7a836ef586b3a43e8c7"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a03",
+      "effects": [
+        {
+          "actor_id": "a03",
+          "amount": 2,
+          "location": "square",
+          "resource": "food",
+          "type": "gather"
+        }
+      ],
+      "event_id": "event-00000002",
+      "event_sha256": "a4ef744bef369924955bedeb90f2e7201143a9fc07ea7945f3ed06f1d8f81cc7",
+      "kind": "action",
+      "memory_added": {
+        "a03": [
+          {
+            "actor_id": "a03",
+            "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+            "id": "a03:m000002",
+            "kind": "observation",
+            "previous_sha256": "fb9f61bbedcbffb2456bd78cb624ffbaa876237d0815719f14b26d83878f0c6a",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000002",
+              "observed_facts": {
+                "inventory:a03:food": 1,
+                "inventory:a03:stone": 0,
+                "inventory:a03:water": 1,
+                "inventory:a03:wood": 0,
+                "location:a03": "square",
+                "resource:square:food": 2,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "e5cc0e2cd68cb731663c44cca65444eaf1a37951b4d18f533407a2bc53f8b3e3",
+            "source": "environment",
+            "tick": 2
+          },
+          {
+            "actor_id": "a03",
+            "content": "Action {\"action\":\"gather\",\"amount\":2,\"resource\":\"food\"} accepted.",
+            "id": "a03:m000003",
+            "kind": "observation",
+            "previous_sha256": "e5cc0e2cd68cb731663c44cca65444eaf1a37951b4d18f533407a2bc53f8b3e3",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000002",
+              "reason": "accepted"
+            },
+            "sha256": "dd87e6061ecd0408ca78b2f78de7d034a98a461f2fca3392444b2363aa8f29ec",
+            "source": "environment",
+            "tick": 2
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "55b6d5df2052a86caf76cd390f422a89d74846e135269ded8c3d7aaa4245ad3e",
+      "proposed_action": {
+        "action": "gather",
+        "amount": 2,
+        "resource": "food"
+      },
+      "raw_response": "{\"action\":\"gather\",\"amount\":2,\"resource\":\"food\"}",
+      "reason": "accepted",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 2,
+      "turn": 2,
+      "world_after_hash": "b3ae6181a840f94d9cbfb51fa4101fe46155cab39af1c38d4dff35cca5ca9e27",
+      "world_before_hash": "8e1b916a772c36c7fc427257333f8108ce86ed2c6ed83a4376e7a0737b2827ca"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a01",
+      "effects": [
+        {
+          "actor_id": "a01",
+          "amount": 2,
+          "location": "square",
+          "resource": "water",
+          "type": "gather"
+        }
+      ],
+      "event_id": "event-00000003",
+      "event_sha256": "2c065391c1ea1da6fb9db4722a06d6b82a67cd63150828c7dd84675f7fda94ce",
+      "kind": "action",
+      "memory_added": {
+        "a01": [
+          {
+            "actor_id": "a01",
+            "content": "Round 0: at square; resources {\"food\":0,\"stone\":0,\"water\":2,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+            "id": "a01:m000002",
+            "kind": "observation",
+            "previous_sha256": "38a446ead071eec6a33adaae781b327fa351341ba6cbe07acdfb11dea7c3ac19",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000003",
+              "observed_facts": {
+                "inventory:a01:food": 1,
+                "inventory:a01:stone": 0,
+                "inventory:a01:water": 1,
+                "inventory:a01:wood": 0,
+                "location:a01": "square",
+                "resource:square:food": 0,
+                "resource:square:stone": 0,
+                "resource:square:water": 2,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "310e2b858cb6798249c9ce14f299478c6a3f23d8a65cde7210a55071874f451e",
+            "source": "environment",
+            "tick": 3
+          },
+          {
+            "actor_id": "a01",
+            "content": "Action {\"action\":\"gather\",\"amount\":2,\"resource\":\"water\"} accepted.",
+            "id": "a01:m000003",
+            "kind": "observation",
+            "previous_sha256": "310e2b858cb6798249c9ce14f299478c6a3f23d8a65cde7210a55071874f451e",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000003",
+              "reason": "accepted"
+            },
+            "sha256": "7f5380d8efd42c75ad9487cd113380bc821fb59729422005b58f38f36de1bcf3",
+            "source": "environment",
+            "tick": 3
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "a4ef744bef369924955bedeb90f2e7201143a9fc07ea7945f3ed06f1d8f81cc7",
+      "proposed_action": {
+        "action": "gather",
+        "amount": 2,
+        "resource": "water"
+      },
+      "raw_response": "{\"action\":\"gather\",\"amount\":2,\"resource\":\"water\"}",
+      "reason": "accepted",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 3,
+      "turn": 3,
+      "world_after_hash": "ae776ce09a2be241d8ab3524911afce82ae567aea7017b4de1c6fb73dee2032a",
+      "world_before_hash": "b3ae6181a840f94d9cbfb51fa4101fe46155cab39af1c38d4dff35cca5ca9e27"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a02",
+      "effects": [
+        {
+          "actor_id": "a02",
+          "from": "square",
+          "to": "quarry",
+          "type": "move"
+        }
+      ],
+      "event_id": "event-00000004",
+      "event_sha256": "d96c97d57896225a142b4f33a3ad6871ecaee00a441b97d6169ea449b0459af2",
+      "kind": "action",
+      "memory_added": {
+        "a02": [
+          {
+            "actor_id": "a02",
+            "content": "Round 0: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+            "id": "a02:m000002",
+            "kind": "observation",
+            "previous_sha256": "e5fa297c7ee9b2e7a9635c05022c8dd275068ca3e444754cc33286654aa2c2a4",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000004",
+              "observed_facts": {
+                "inventory:a02:food": 1,
+                "inventory:a02:stone": 0,
+                "inventory:a02:water": 1,
+                "inventory:a02:wood": 0,
+                "location:a02": "square",
+                "resource:square:food": 0,
+                "resource:square:stone": 0,
+                "resource:square:water": 0,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "0282572f2907241d56c4e19541d1d402544f33e41448566e28bd49a6dc2974e3",
+            "source": "environment",
+            "tick": 4
+          },
+          {
+            "actor_id": "a02",
+            "content": "Round 0: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+            "id": "a02:m000003",
+            "kind": "observation",
+            "previous_sha256": "0282572f2907241d56c4e19541d1d402544f33e41448566e28bd49a6dc2974e3",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000004",
+              "observed_facts": {
+                "inventory:a02:food": 1,
+                "inventory:a02:stone": 0,
+                "inventory:a02:water": 1,
+                "inventory:a02:wood": 0,
+                "location:a02": "quarry",
+                "resource:quarry:food": 0,
+                "resource:quarry:stone": 12,
+                "resource:quarry:water": 0,
+                "resource:quarry:wood": 0
+              }
+            },
+            "sha256": "0ce33352caef37a506aa33196b2b727106543f02531224e93be6bb42ccc23e49",
+            "source": "environment",
+            "tick": 4
+          },
+          {
+            "actor_id": "a02",
+            "content": "Action {\"action\":\"move\",\"target\":\"quarry\"} accepted.",
+            "id": "a02:m000004",
+            "kind": "observation",
+            "previous_sha256": "0ce33352caef37a506aa33196b2b727106543f02531224e93be6bb42ccc23e49",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000004",
+              "reason": "accepted"
+            },
+            "sha256": "3d630b4998e024a902e9e9883554019f80d1ea9c1da46c4dd1d309bdfba37a41",
+            "source": "environment",
+            "tick": 4
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "2c065391c1ea1da6fb9db4722a06d6b82a67cd63150828c7dd84675f7fda94ce",
+      "proposed_action": {
+        "action": "move",
+        "target": "quarry"
+      },
+      "raw_response": "{\"action\":\"move\",\"target\":\"quarry\"}",
+      "reason": "accepted",
+      "round": 0,
+      "schema": "society-transition-v1",
+      "tick": 4,
+      "turn": 4,
+      "world_after_hash": "2dad24730e160046e00700ceb2b49335e3c9a9843b1fc9de18e2e8b339442937",
+      "world_before_hash": "ae776ce09a2be241d8ab3524911afce82ae567aea7017b4de1c6fb73dee2032a"
+    },
+    {
+      "accepted": true,
+      "actor_id": null,
+      "effects": [
+        {
+          "amount": 2,
+          "location": "orchard",
+          "resource": "food",
+          "type": "regrowth"
+        },
+        {
+          "amount": 3,
+          "location": "spring",
+          "resource": "water",
+          "type": "regrowth"
+        },
+        {
+          "actor_id": "a01",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a02",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a03",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a04",
+          "after": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "before": {
+            "health": 6,
+            "hunger": 1,
+            "thirst": 1
+          },
+          "type": "needs"
+        }
+      ],
+      "event_id": "event-00000005",
+      "event_sha256": "9aeff83fac84077a997f5fe52957333a240d3cdcbd78069c91d3de8a319361ec",
+      "kind": "environment",
+      "memory_added": {},
+      "parse_error": null,
+      "previous_event_sha256": "d96c97d57896225a142b4f33a3ad6871ecaee00a441b97d6169ea449b0459af2",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "environment_transition",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 5,
+      "turn": 4,
+      "world_after_hash": "a65b1b35bed8c04e4d95d18367e2bae65172307a49fc04239809aedad5c9a73c",
+      "world_before_hash": "2dad24730e160046e00700ceb2b49335e3c9a9843b1fc9de18e2e8b339442937"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a03",
+      "effects": [
+        {
+          "actor_id": "a03",
+          "from": "square",
+          "to": "quarry",
+          "type": "move"
+        }
+      ],
+      "event_id": "event-00000006",
+      "event_sha256": "2c442d83e622419ed80cc94d7079b989268fe5ee5f6ba12ecd45336a14289e09",
+      "kind": "action",
+      "memory_added": {
+        "a03": [
+          {
+            "actor_id": "a03",
+            "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":3,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a03:m000004",
+            "kind": "observation",
+            "previous_sha256": "dd87e6061ecd0408ca78b2f78de7d034a98a461f2fca3392444b2363aa8f29ec",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000006",
+              "observed_facts": {
+                "inventory:a03:food": 3,
+                "inventory:a03:stone": 0,
+                "inventory:a03:water": 1,
+                "inventory:a03:wood": 0,
+                "location:a03": "square",
+                "resource:square:food": 0,
+                "resource:square:stone": 0,
+                "resource:square:water": 0,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "8f4ff90db268e43976712ac79dc621edf94f301e615c04c6e91c05e359ba2e2f",
+            "source": "environment",
+            "tick": 6
+          },
+          {
+            "actor_id": "a03",
+            "content": "Round 1: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":3,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a03:m000005",
+            "kind": "observation",
+            "previous_sha256": "8f4ff90db268e43976712ac79dc621edf94f301e615c04c6e91c05e359ba2e2f",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000006",
+              "observed_facts": {
+                "inventory:a03:food": 3,
+                "inventory:a03:stone": 0,
+                "inventory:a03:water": 1,
+                "inventory:a03:wood": 0,
+                "location:a03": "quarry",
+                "resource:quarry:food": 0,
+                "resource:quarry:stone": 12,
+                "resource:quarry:water": 0,
+                "resource:quarry:wood": 0
+              }
+            },
+            "sha256": "388de2fb89f4a6ab5039a467d4fd86551eedebad5449dff124d35afa9235837b",
+            "source": "environment",
+            "tick": 6
+          },
+          {
+            "actor_id": "a03",
+            "content": "Action {\"action\":\"move\",\"target\":\"quarry\"} accepted.",
+            "id": "a03:m000006",
+            "kind": "observation",
+            "previous_sha256": "388de2fb89f4a6ab5039a467d4fd86551eedebad5449dff124d35afa9235837b",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000006",
+              "reason": "accepted"
+            },
+            "sha256": "8c209458edaf585829e010068f9fe5c33a0d4ab6328fe187095d60b2db8f91d1",
+            "source": "environment",
+            "tick": 6
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "9aeff83fac84077a997f5fe52957333a240d3cdcbd78069c91d3de8a319361ec",
+      "proposed_action": {
+        "action": "move",
+        "target": "quarry"
+      },
+      "raw_response": "{\"action\":\"move\",\"target\":\"quarry\"}",
+      "reason": "accepted",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 6,
+      "turn": 5,
+      "world_after_hash": "16e81aa5d75d5df6a73ae32d2742d7cf70aaed636cea155c0cfff211d14c749a",
+      "world_before_hash": "a65b1b35bed8c04e4d95d18367e2bae65172307a49fc04239809aedad5c9a73c"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a04",
+      "effects": [
+        {
+          "actor_id": "a04",
+          "amount": 2,
+          "project_id": "shelter",
+          "resource": "wood",
+          "type": "build"
+        }
+      ],
+      "event_id": "event-00000007",
+      "event_sha256": "57722cf7b76b5608feb94e5b72504fc871d4f3739e3b6aa5457369d8f92c817f",
+      "kind": "action",
+      "memory_added": {
+        "a04": [
+          {
+            "actor_id": "a04",
+            "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":2}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a04:m000004",
+            "kind": "observation",
+            "previous_sha256": "5ab4bbee089ede714cf74a9623f02a0857bdd00067598284922b9e5238fba4ed",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000007",
+              "observed_facts": {
+                "inventory:a04:food": 1,
+                "inventory:a04:stone": 0,
+                "inventory:a04:water": 1,
+                "inventory:a04:wood": 2,
+                "location:a04": "square",
+                "resource:square:food": 0,
+                "resource:square:stone": 0,
+                "resource:square:water": 0,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "75b3db984ac89d47a40c0d8746f4dc283bca70b10c51565c80dda3df66706165",
+            "source": "environment",
+            "tick": 7
+          },
+          {
+            "actor_id": "a04",
+            "content": "Action {\"action\":\"build\",\"amount\":2,\"resource\":\"wood\",\"target\":\"shelter\"} accepted.",
+            "id": "a04:m000005",
+            "kind": "observation",
+            "previous_sha256": "75b3db984ac89d47a40c0d8746f4dc283bca70b10c51565c80dda3df66706165",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000007",
+              "reason": "accepted"
+            },
+            "sha256": "084011d11478ebc7a63bd438fd696c384d4936cff31b8a26f8c4eb809c886ea5",
+            "source": "environment",
+            "tick": 7
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "2c442d83e622419ed80cc94d7079b989268fe5ee5f6ba12ecd45336a14289e09",
+      "proposed_action": {
+        "action": "build",
+        "amount": 2,
+        "resource": "wood",
+        "target": "shelter"
+      },
+      "raw_response": "{\"action\":\"build\",\"amount\":2,\"resource\":\"wood\",\"target\":\"shelter\"}",
+      "reason": "accepted",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 7,
+      "turn": 6,
+      "world_after_hash": "72a5844316003e58c7a4504b4fb85a81871b1644e00ac9997a49603ccdebb35a",
+      "world_before_hash": "16e81aa5d75d5df6a73ae32d2742d7cf70aaed636cea155c0cfff211d14c749a"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a02",
+      "effects": [
+        {
+          "actor_id": "a02",
+          "from": "quarry",
+          "to": "square",
+          "type": "move"
+        }
+      ],
+      "event_id": "event-00000008",
+      "event_sha256": "e440f5742914e017bf6a90f5187343955bab3f8d71fc82f14e4fadf16a1bd521",
+      "kind": "action",
+      "memory_added": {
+        "a02": [
+          {
+            "actor_id": "a02",
+            "content": "Round 1: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a02:m000005",
+            "kind": "observation",
+            "previous_sha256": "3d630b4998e024a902e9e9883554019f80d1ea9c1da46c4dd1d309bdfba37a41",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000008",
+              "observed_facts": {
+                "inventory:a02:food": 1,
+                "inventory:a02:stone": 0,
+                "inventory:a02:water": 1,
+                "inventory:a02:wood": 0,
+                "location:a02": "quarry",
+                "resource:quarry:food": 0,
+                "resource:quarry:stone": 12,
+                "resource:quarry:water": 0,
+                "resource:quarry:wood": 0
+              }
+            },
+            "sha256": "1a57d1f73ebfc468388c5fc31e0b604f7fc017868d8cbd8f471c75782558d83b",
+            "source": "environment",
+            "tick": 8
+          },
+          {
+            "actor_id": "a02",
+            "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a02:m000006",
+            "kind": "observation",
+            "previous_sha256": "1a57d1f73ebfc468388c5fc31e0b604f7fc017868d8cbd8f471c75782558d83b",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000008",
+              "observed_facts": {
+                "inventory:a02:food": 1,
+                "inventory:a02:stone": 0,
+                "inventory:a02:water": 1,
+                "inventory:a02:wood": 0,
+                "location:a02": "square",
+                "resource:square:food": 0,
+                "resource:square:stone": 0,
+                "resource:square:water": 0,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "f25edf82a8ec888bd09bf7e6ce1cdad6907041cab25413bdf57ef0b85f31a756",
+            "source": "environment",
+            "tick": 8
+          },
+          {
+            "actor_id": "a02",
+            "content": "Action {\"action\":\"move\",\"target\":\"square\"} accepted.",
+            "id": "a02:m000007",
+            "kind": "observation",
+            "previous_sha256": "f25edf82a8ec888bd09bf7e6ce1cdad6907041cab25413bdf57ef0b85f31a756",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000008",
+              "reason": "accepted"
+            },
+            "sha256": "849b50ca9e16e309c86e83aa7bcef15b32ceaef37d9359e4b11c7d7274586d97",
+            "source": "environment",
+            "tick": 8
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "57722cf7b76b5608feb94e5b72504fc871d4f3739e3b6aa5457369d8f92c817f",
+      "proposed_action": {
+        "action": "move",
+        "target": "square"
+      },
+      "raw_response": "{\"action\":\"move\",\"target\":\"square\"}",
+      "reason": "accepted",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 8,
+      "turn": 7,
+      "world_after_hash": "d11f7a35c930839a38f67c630dcbb96810b355c34408f0808d27abfff1fb92ec",
+      "world_before_hash": "72a5844316003e58c7a4504b4fb85a81871b1644e00ac9997a49603ccdebb35a"
+    },
+    {
+      "accepted": true,
+      "actor_id": "a01",
+      "effects": [
+        {
+          "actor_id": "a01",
+          "from": "square",
+          "to": "quarry",
+          "type": "move"
+        }
+      ],
+      "event_id": "event-00000009",
+      "event_sha256": "5e6ab5235e1b3606e468d5c5e49fd765342b9437bfaab6830b633b45cc0a4a99",
+      "kind": "action",
+      "memory_added": {
+        "a01": [
+          {
+            "actor_id": "a01",
+            "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":3,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a01:m000004",
+            "kind": "observation",
+            "previous_sha256": "7f5380d8efd42c75ad9487cd113380bc821fb59729422005b58f38f36de1bcf3",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000009",
+              "observed_facts": {
+                "inventory:a01:food": 1,
+                "inventory:a01:stone": 0,
+                "inventory:a01:water": 3,
+                "inventory:a01:wood": 0,
+                "location:a01": "square",
+                "resource:square:food": 0,
+                "resource:square:stone": 0,
+                "resource:square:water": 0,
+                "resource:square:wood": 0
+              }
+            },
+            "sha256": "a89b5733fd8c1c8a8c645044616ccaa3d4e4f30622af01ac2f0f643e0f2b31ea",
+            "source": "environment",
+            "tick": 9
+          },
+          {
+            "actor_id": "a01",
+            "content": "Round 1: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":3,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+            "id": "a01:m000005",
+            "kind": "observation",
+            "previous_sha256": "a89b5733fd8c1c8a8c645044616ccaa3d4e4f30622af01ac2f0f643e0f2b31ea",
+            "provenance": {
+              "authority": "direct_observation",
+              "event_id": "event-00000009",
+              "observed_facts": {
+                "inventory:a01:food": 1,
+                "inventory:a01:stone": 0,
+                "inventory:a01:water": 3,
+                "inventory:a01:wood": 0,
+                "location:a01": "quarry",
+                "resource:quarry:food": 0,
+                "resource:quarry:stone": 12,
+                "resource:quarry:water": 0,
+                "resource:quarry:wood": 0
+              }
+            },
+            "sha256": "d1116e7a93ae1b5a0dd7733170d309f3ee3dd2b237e21deb4b038a7b89397012",
+            "source": "environment",
+            "tick": 9
+          },
+          {
+            "actor_id": "a01",
+            "content": "Action {\"action\":\"move\",\"target\":\"quarry\"} accepted.",
+            "id": "a01:m000006",
+            "kind": "observation",
+            "previous_sha256": "d1116e7a93ae1b5a0dd7733170d309f3ee3dd2b237e21deb4b038a7b89397012",
+            "provenance": {
+              "accepted": true,
+              "authority": "action_validation",
+              "event_id": "event-00000009",
+              "reason": "accepted"
+            },
+            "sha256": "59d42b7d953605ca126e1b96d792cbad05c613a452d8cc5b0ab1fc2c6a451e14",
+            "source": "environment",
+            "tick": 9
+          }
+        ]
+      },
+      "parse_error": null,
+      "previous_event_sha256": "e440f5742914e017bf6a90f5187343955bab3f8d71fc82f14e4fadf16a1bd521",
+      "proposed_action": {
+        "action": "move",
+        "target": "quarry"
+      },
+      "raw_response": "{\"action\":\"move\",\"target\":\"quarry\"}",
+      "reason": "accepted",
+      "round": 1,
+      "schema": "society-transition-v1",
+      "tick": 9,
+      "turn": 8,
+      "world_after_hash": "e9c8bbdf8bf31ba56f1d633816ee841beb3429f873c7fdc757bed8bdd1dbba69",
+      "world_before_hash": "d11f7a35c930839a38f67c630dcbb96810b355c34408f0808d27abfff1fb92ec"
+    },
+    {
+      "accepted": true,
+      "actor_id": null,
+      "effects": [
+        {
+          "amount": 2,
+          "location": "orchard",
+          "resource": "food",
+          "type": "regrowth"
+        },
+        {
+          "amount": 3,
+          "location": "spring",
+          "resource": "water",
+          "type": "regrowth"
+        },
+        {
+          "actor_id": "a01",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a02",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a03",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        },
+        {
+          "actor_id": "a04",
+          "after": {
+            "health": 6,
+            "hunger": 3,
+            "thirst": 3
+          },
+          "before": {
+            "health": 6,
+            "hunger": 2,
+            "thirst": 2
+          },
+          "type": "needs"
+        }
+      ],
+      "event_id": "event-00000010",
+      "event_sha256": "f9e58e2340de4ef862139fafe468ded005e6945116ed00e1720a62c18e1ebc0e",
+      "kind": "environment",
+      "memory_added": {},
+      "parse_error": null,
+      "previous_event_sha256": "5e6ab5235e1b3606e468d5c5e49fd765342b9437bfaab6830b633b45cc0a4a99",
+      "proposed_action": null,
+      "raw_response": "",
+      "reason": "environment_transition",
+      "round": 2,
+      "schema": "society-transition-v1",
+      "tick": 10,
+      "turn": 8,
+      "world_after_hash": "66b44e1e7b3e6f3ca7bf2e2253afd9644f344e6a68d1e4bf0c3d578c4fd341e4",
+      "world_before_hash": "e9c8bbdf8bf31ba56f1d633816ee841beb3429f873c7fdc757bed8bdd1dbba69"
+    }
+  ],
+  "final_state_sha256": "66b44e1e7b3e6f3ca7bf2e2253afd9644f344e6a68d1e4bf0c3d578c4fd341e4",
+  "memories": {
+    "a01": [
+      {
+        "actor_id": "a01",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a01:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 1,
+            "inventory:a01:wood": 0,
+            "location:a01": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          }
+        },
+        "sha256": "38a446ead071eec6a33adaae781b327fa351341ba6cbe07acdfb11dea7c3ac19",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a01",
+        "content": "Round 0: at square; resources {\"food\":0,\"stone\":0,\"water\":2,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a01:m000002",
+        "kind": "observation",
+        "previous_sha256": "38a446ead071eec6a33adaae781b327fa351341ba6cbe07acdfb11dea7c3ac19",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000003",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 1,
+            "inventory:a01:wood": 0,
+            "location:a01": "square",
+            "resource:square:food": 0,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "310e2b858cb6798249c9ce14f299478c6a3f23d8a65cde7210a55071874f451e",
+        "source": "environment",
+        "tick": 3
+      },
+      {
+        "actor_id": "a01",
+        "content": "Action {\"action\":\"gather\",\"amount\":2,\"resource\":\"water\"} accepted.",
+        "id": "a01:m000003",
+        "kind": "observation",
+        "previous_sha256": "310e2b858cb6798249c9ce14f299478c6a3f23d8a65cde7210a55071874f451e",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000003",
+          "reason": "accepted"
+        },
+        "sha256": "7f5380d8efd42c75ad9487cd113380bc821fb59729422005b58f38f36de1bcf3",
+        "source": "environment",
+        "tick": 3
+      },
+      {
+        "actor_id": "a01",
+        "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":3,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a01:m000004",
+        "kind": "observation",
+        "previous_sha256": "7f5380d8efd42c75ad9487cd113380bc821fb59729422005b58f38f36de1bcf3",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000009",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 3,
+            "inventory:a01:wood": 0,
+            "location:a01": "square",
+            "resource:square:food": 0,
+            "resource:square:stone": 0,
+            "resource:square:water": 0,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "a89b5733fd8c1c8a8c645044616ccaa3d4e4f30622af01ac2f0f643e0f2b31ea",
+        "source": "environment",
+        "tick": 9
+      },
+      {
+        "actor_id": "a01",
+        "content": "Round 1: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":3,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a01:m000005",
+        "kind": "observation",
+        "previous_sha256": "a89b5733fd8c1c8a8c645044616ccaa3d4e4f30622af01ac2f0f643e0f2b31ea",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000009",
+          "observed_facts": {
+            "inventory:a01:food": 1,
+            "inventory:a01:stone": 0,
+            "inventory:a01:water": 3,
+            "inventory:a01:wood": 0,
+            "location:a01": "quarry",
+            "resource:quarry:food": 0,
+            "resource:quarry:stone": 12,
+            "resource:quarry:water": 0,
+            "resource:quarry:wood": 0
+          }
+        },
+        "sha256": "d1116e7a93ae1b5a0dd7733170d309f3ee3dd2b237e21deb4b038a7b89397012",
+        "source": "environment",
+        "tick": 9
+      },
+      {
+        "actor_id": "a01",
+        "content": "Action {\"action\":\"move\",\"target\":\"quarry\"} accepted.",
+        "id": "a01:m000006",
+        "kind": "observation",
+        "previous_sha256": "d1116e7a93ae1b5a0dd7733170d309f3ee3dd2b237e21deb4b038a7b89397012",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000009",
+          "reason": "accepted"
+        },
+        "sha256": "59d42b7d953605ca126e1b96d792cbad05c613a452d8cc5b0ab1fc2c6a451e14",
+        "source": "environment",
+        "tick": 9
+      }
+    ],
+    "a02": [
+      {
+        "actor_id": "a02",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a02:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          }
+        },
+        "sha256": "e5fa297c7ee9b2e7a9635c05022c8dd275068ca3e444754cc33286654aa2c2a4",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a02",
+        "content": "Round 0: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a02:m000002",
+        "kind": "observation",
+        "previous_sha256": "e5fa297c7ee9b2e7a9635c05022c8dd275068ca3e444754cc33286654aa2c2a4",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000004",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "square",
+            "resource:square:food": 0,
+            "resource:square:stone": 0,
+            "resource:square:water": 0,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "0282572f2907241d56c4e19541d1d402544f33e41448566e28bd49a6dc2974e3",
+        "source": "environment",
+        "tick": 4
+      },
+      {
+        "actor_id": "a02",
+        "content": "Round 0: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a02:m000003",
+        "kind": "observation",
+        "previous_sha256": "0282572f2907241d56c4e19541d1d402544f33e41448566e28bd49a6dc2974e3",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000004",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "quarry",
+            "resource:quarry:food": 0,
+            "resource:quarry:stone": 12,
+            "resource:quarry:water": 0,
+            "resource:quarry:wood": 0
+          }
+        },
+        "sha256": "0ce33352caef37a506aa33196b2b727106543f02531224e93be6bb42ccc23e49",
+        "source": "environment",
+        "tick": 4
+      },
+      {
+        "actor_id": "a02",
+        "content": "Action {\"action\":\"move\",\"target\":\"quarry\"} accepted.",
+        "id": "a02:m000004",
+        "kind": "observation",
+        "previous_sha256": "0ce33352caef37a506aa33196b2b727106543f02531224e93be6bb42ccc23e49",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000004",
+          "reason": "accepted"
+        },
+        "sha256": "3d630b4998e024a902e9e9883554019f80d1ea9c1da46c4dd1d309bdfba37a41",
+        "source": "environment",
+        "tick": 4
+      },
+      {
+        "actor_id": "a02",
+        "content": "Round 1: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a02:m000005",
+        "kind": "observation",
+        "previous_sha256": "3d630b4998e024a902e9e9883554019f80d1ea9c1da46c4dd1d309bdfba37a41",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000008",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "quarry",
+            "resource:quarry:food": 0,
+            "resource:quarry:stone": 12,
+            "resource:quarry:water": 0,
+            "resource:quarry:wood": 0
+          }
+        },
+        "sha256": "1a57d1f73ebfc468388c5fc31e0b604f7fc017868d8cbd8f471c75782558d83b",
+        "source": "environment",
+        "tick": 8
+      },
+      {
+        "actor_id": "a02",
+        "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a02:m000006",
+        "kind": "observation",
+        "previous_sha256": "1a57d1f73ebfc468388c5fc31e0b604f7fc017868d8cbd8f471c75782558d83b",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000008",
+          "observed_facts": {
+            "inventory:a02:food": 1,
+            "inventory:a02:stone": 0,
+            "inventory:a02:water": 1,
+            "inventory:a02:wood": 0,
+            "location:a02": "square",
+            "resource:square:food": 0,
+            "resource:square:stone": 0,
+            "resource:square:water": 0,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "f25edf82a8ec888bd09bf7e6ce1cdad6907041cab25413bdf57ef0b85f31a756",
+        "source": "environment",
+        "tick": 8
+      },
+      {
+        "actor_id": "a02",
+        "content": "Action {\"action\":\"move\",\"target\":\"square\"} accepted.",
+        "id": "a02:m000007",
+        "kind": "observation",
+        "previous_sha256": "f25edf82a8ec888bd09bf7e6ce1cdad6907041cab25413bdf57ef0b85f31a756",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000008",
+          "reason": "accepted"
+        },
+        "sha256": "849b50ca9e16e309c86e83aa7bcef15b32ceaef37d9359e4b11c7d7274586d97",
+        "source": "environment",
+        "tick": 8
+      }
+    ],
+    "a03": [
+      {
+        "actor_id": "a03",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a03:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a03:food": 1,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          }
+        },
+        "sha256": "fb9f61bbedcbffb2456bd78cb624ffbaa876237d0815719f14b26d83878f0c6a",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a03",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a03:m000002",
+        "kind": "observation",
+        "previous_sha256": "fb9f61bbedcbffb2456bd78cb624ffbaa876237d0815719f14b26d83878f0c6a",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000002",
+          "observed_facts": {
+            "inventory:a03:food": 1,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "e5cc0e2cd68cb731663c44cca65444eaf1a37951b4d18f533407a2bc53f8b3e3",
+        "source": "environment",
+        "tick": 2
+      },
+      {
+        "actor_id": "a03",
+        "content": "Action {\"action\":\"gather\",\"amount\":2,\"resource\":\"food\"} accepted.",
+        "id": "a03:m000003",
+        "kind": "observation",
+        "previous_sha256": "e5cc0e2cd68cb731663c44cca65444eaf1a37951b4d18f533407a2bc53f8b3e3",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000002",
+          "reason": "accepted"
+        },
+        "sha256": "dd87e6061ecd0408ca78b2f78de7d034a98a461f2fca3392444b2363aa8f29ec",
+        "source": "environment",
+        "tick": 2
+      },
+      {
+        "actor_id": "a03",
+        "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":3,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a03:m000004",
+        "kind": "observation",
+        "previous_sha256": "dd87e6061ecd0408ca78b2f78de7d034a98a461f2fca3392444b2363aa8f29ec",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000006",
+          "observed_facts": {
+            "inventory:a03:food": 3,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "square",
+            "resource:square:food": 0,
+            "resource:square:stone": 0,
+            "resource:square:water": 0,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "8f4ff90db268e43976712ac79dc621edf94f301e615c04c6e91c05e359ba2e2f",
+        "source": "environment",
+        "tick": 6
+      },
+      {
+        "actor_id": "a03",
+        "content": "Round 1: at quarry; resources {\"food\":0,\"stone\":12,\"water\":0,\"wood\":0}; own inventory {\"food\":3,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a03:m000005",
+        "kind": "observation",
+        "previous_sha256": "8f4ff90db268e43976712ac79dc621edf94f301e615c04c6e91c05e359ba2e2f",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000006",
+          "observed_facts": {
+            "inventory:a03:food": 3,
+            "inventory:a03:stone": 0,
+            "inventory:a03:water": 1,
+            "inventory:a03:wood": 0,
+            "location:a03": "quarry",
+            "resource:quarry:food": 0,
+            "resource:quarry:stone": 12,
+            "resource:quarry:water": 0,
+            "resource:quarry:wood": 0
+          }
+        },
+        "sha256": "388de2fb89f4a6ab5039a467d4fd86551eedebad5449dff124d35afa9235837b",
+        "source": "environment",
+        "tick": 6
+      },
+      {
+        "actor_id": "a03",
+        "content": "Action {\"action\":\"move\",\"target\":\"quarry\"} accepted.",
+        "id": "a03:m000006",
+        "kind": "observation",
+        "previous_sha256": "388de2fb89f4a6ab5039a467d4fd86551eedebad5449dff124d35afa9235837b",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000006",
+          "reason": "accepted"
+        },
+        "sha256": "8c209458edaf585829e010068f9fe5c33a0d4ab6328fe187095d60b2db8f91d1",
+        "source": "environment",
+        "tick": 6
+      }
+    ],
+    "a04": [
+      {
+        "actor_id": "a04",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a04:m000001",
+        "kind": "observation",
+        "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "initial-state",
+          "observed_facts": {
+            "inventory:a04:food": 1,
+            "inventory:a04:stone": 0,
+            "inventory:a04:water": 1,
+            "inventory:a04:wood": 0,
+            "location:a04": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          }
+        },
+        "sha256": "59cb68997cf1291dbc8825beb8911a1619d250d66f8ed2f1b7740ef4190b39c1",
+        "source": "environment",
+        "tick": 0
+      },
+      {
+        "actor_id": "a04",
+        "content": "Round 0: at square; resources {\"food\":2,\"stone\":0,\"water\":2,\"wood\":2}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":0}; needs {\"health\":6,\"hunger\":1,\"thirst\":1}.",
+        "id": "a04:m000002",
+        "kind": "observation",
+        "previous_sha256": "59cb68997cf1291dbc8825beb8911a1619d250d66f8ed2f1b7740ef4190b39c1",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000001",
+          "observed_facts": {
+            "inventory:a04:food": 1,
+            "inventory:a04:stone": 0,
+            "inventory:a04:water": 1,
+            "inventory:a04:wood": 0,
+            "location:a04": "square",
+            "resource:square:food": 2,
+            "resource:square:stone": 0,
+            "resource:square:water": 2,
+            "resource:square:wood": 2
+          }
+        },
+        "sha256": "b60c3460fa025d44505cb2fb214038291e89974bd7f3bda1eed634884db2684f",
+        "source": "environment",
+        "tick": 1
+      },
+      {
+        "actor_id": "a04",
+        "content": "Action {\"action\":\"gather\",\"amount\":2,\"resource\":\"wood\"} accepted.",
+        "id": "a04:m000003",
+        "kind": "observation",
+        "previous_sha256": "b60c3460fa025d44505cb2fb214038291e89974bd7f3bda1eed634884db2684f",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000001",
+          "reason": "accepted"
+        },
+        "sha256": "5ab4bbee089ede714cf74a9623f02a0857bdd00067598284922b9e5238fba4ed",
+        "source": "environment",
+        "tick": 1
+      },
+      {
+        "actor_id": "a04",
+        "content": "Round 1: at square; resources {\"food\":0,\"stone\":0,\"water\":0,\"wood\":0}; own inventory {\"food\":1,\"stone\":0,\"water\":1,\"wood\":2}; needs {\"health\":6,\"hunger\":2,\"thirst\":2}.",
+        "id": "a04:m000004",
+        "kind": "observation",
+        "previous_sha256": "5ab4bbee089ede714cf74a9623f02a0857bdd00067598284922b9e5238fba4ed",
+        "provenance": {
+          "authority": "direct_observation",
+          "event_id": "event-00000007",
+          "observed_facts": {
+            "inventory:a04:food": 1,
+            "inventory:a04:stone": 0,
+            "inventory:a04:water": 1,
+            "inventory:a04:wood": 2,
+            "location:a04": "square",
+            "resource:square:food": 0,
+            "resource:square:stone": 0,
+            "resource:square:water": 0,
+            "resource:square:wood": 0
+          }
+        },
+        "sha256": "75b3db984ac89d47a40c0d8746f4dc283bca70b10c51565c80dda3df66706165",
+        "source": "environment",
+        "tick": 7
+      },
+      {
+        "actor_id": "a04",
+        "content": "Action {\"action\":\"build\",\"amount\":2,\"resource\":\"wood\",\"target\":\"shelter\"} accepted.",
+        "id": "a04:m000005",
+        "kind": "observation",
+        "previous_sha256": "75b3db984ac89d47a40c0d8746f4dc283bca70b10c51565c80dda3df66706165",
+        "provenance": {
+          "accepted": true,
+          "authority": "action_validation",
+          "event_id": "event-00000007",
+          "reason": "accepted"
+        },
+        "sha256": "084011d11478ebc7a63bd438fd696c384d4936cff31b8a26f8c4eb809c886ea5",
+        "source": "environment",
+        "tick": 7
+      }
+    ]
+  },
+  "population": 4,
+  "schema": "society-world-checkpoint-v1",
+  "seed": 104729,
+  "sha256": "888d79245d53eaa2a9985aa58bfb7e70d58eeba06abcf024a78ed38eed111fcf"
+}

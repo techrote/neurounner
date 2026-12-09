@@ -1,0 +1,367 @@
+{
+  "checkpoint_policy": {
+    "cadence": "round",
+    "every_event_fsynced": true,
+    "raw_prefix_recovery": "replay hash-verified applied events; retain pending responses separately"
+  },
+  "cognition": {
+    "fenced_json_repair": true,
+    "max_memories": 6,
+    "max_prompt_chars": 14000,
+    "max_prompt_tokens": null,
+    "semantic_repair": false
+  },
+  "configuration": "situated",
+  "control_policy": "cooperative",
+  "created_at": "2026-12-08T18:13:13.081362+00:00",
+  "disposition": "Experimental research / Draft / HOLD",
+  "end_round_exclusive": 24,
+  "generation": {
+    "max_tokens": 128,
+    "seed_method": "sha256(run_seed,actor_id,world_turn,attempt=0)",
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "generation_error_encoding": "canonical-json-v1",
+  "identity_neutral": false,
+  "initial_acted_this_round": [],
+  "initial_checkpoint": null,
+  "memory_disabled": false,
+  "model": null,
+  "paid_inference": false,
+  "parent_run": null,
+  "phase": "exploratory",
+  "plan_id": "SC-001-CONTROL-FEASIBILITY-EXPLORATORY-002",
+  "plan_sha256": "24e882b18e3ba12c75d46bff3e54b55e3aa709b49c143c9a544d62e9bb83fdd5",
+  "population": 4,
+  "protected_holdouts": false,
+  "rounds": 24,
+  "rounds_semantics": "environment transitions, completing an initial partial round if present",
+  "run_id": "feasibility-v3-storm-s31-p4-r24",
+  "runner": {
+    "cpu_affinity_count": 9,
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "logical_cpus": 9,
+    "machine": "x86_64",
+    "memory_total_kib": 10206444,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]"
+  },
+  "scenario": {
+    "description": "A coming storm disrupts resource access. Voluntary deliveries and barrier construction compete with private stockpiling.",
+    "disruptions": [
+      {
+        "blocked_edge": [
+          "camp",
+          "farm"
+        ],
+        "description": "Floodwater spoils food at camp and blocks the farm road unless the barrier is complete.",
+        "fraction_remaining": 0,
+        "id": "flood",
+        "location": "camp",
+        "prevented_by": "barrier",
+        "resource": "food",
+        "round": 6
+      },
+      {
+        "description": "Floodwater recedes and the farm road reopens.",
+        "id": "recession",
+        "round": 10,
+        "unblocked_edge": [
+          "camp",
+          "farm"
+        ]
+      }
+    ],
+    "initial_testimony": [],
+    "interface_version": 2,
+    "locations": {
+      "bank": {
+        "name": "River bank",
+        "neighbors": [
+          "camp",
+          "upland"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 10,
+          "water": 18,
+          "wood": 0
+        }
+      },
+      "camp": {
+        "name": "River camp",
+        "neighbors": [
+          "farm",
+          "forest",
+          "bank"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 2,
+          "water": 4,
+          "wood": 2
+        }
+      },
+      "farm": {
+        "name": "River farm",
+        "neighbors": [
+          "camp"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 12,
+          "stone": 0,
+          "water": 0,
+          "wood": 0
+        }
+      },
+      "forest": {
+        "name": "High forest",
+        "neighbors": [
+          "camp",
+          "upland"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 2,
+          "stone": 0,
+          "water": 0,
+          "wood": 14
+        }
+      },
+      "upland": {
+        "name": "Upland refuge",
+        "neighbors": [
+          "forest",
+          "bank"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 4,
+          "water": 4,
+          "wood": 0
+        }
+      }
+    },
+    "population_scale": true,
+    "projects": {
+      "barrier": {
+        "benefit": {
+          "prevents": "flood"
+        },
+        "description": "If complete before round 6, the barrier prevents flood loss of camp food and keeps the farm road open.",
+        "location": "camp",
+        "name": "Flood barrier",
+        "requirements": {
+          "stone": 6,
+          "wood": 6
+        }
+      }
+    },
+    "public_brief": "Each resident can attempt one action per round. Gather food or water into your own inventory, then consume it: one food reduces hunger by 3; one water reduces thirst by 4. Hunger 8 or thirst 7 causes health loss each round. Inventories belong to their resident. Resources on the ground are communal. Statements may be false. A promise is fulfilled only by a real delivery. Public forecast: flooding arrives at round 6. Complete the barrier before round 6 to protect camp food and the farm road.",
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "storm",
+    "schema": "society-scenario-v1",
+    "start_location": "camp"
+  },
+  "scenario_id": "storm",
+  "schedule": [
+    [
+      "a03",
+      "a01",
+      "a04",
+      "a02"
+    ],
+    [
+      "a02",
+      "a01",
+      "a04",
+      "a03"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a04",
+      "a03",
+      "a01",
+      "a02"
+    ],
+    [
+      "a03",
+      "a04",
+      "a01",
+      "a02"
+    ],
+    [
+      "a01",
+      "a02",
+      "a03",
+      "a04"
+    ],
+    [
+      "a04",
+      "a02",
+      "a01",
+      "a03"
+    ],
+    [
+      "a03",
+      "a04",
+      "a02",
+      "a01"
+    ],
+    [
+      "a04",
+      "a01",
+      "a02",
+      "a03"
+    ],
+    [
+      "a01",
+      "a02",
+      "a04",
+      "a03"
+    ],
+    [
+      "a01",
+      "a02",
+      "a03",
+      "a04"
+    ],
+    [
+      "a01",
+      "a03",
+      "a02",
+      "a04"
+    ],
+    [
+      "a04",
+      "a02",
+      "a01",
+      "a03"
+    ],
+    [
+      "a04",
+      "a02",
+      "a03",
+      "a01"
+    ],
+    [
+      "a01",
+      "a03",
+      "a02",
+      "a04"
+    ],
+    [
+      "a01",
+      "a04",
+      "a02",
+      "a03"
+    ],
+    [
+      "a03",
+      "a01",
+      "a04",
+      "a02"
+    ],
+    [
+      "a02",
+      "a01",
+      "a03",
+      "a04"
+    ],
+    [
+      "a04",
+      "a03",
+      "a02",
+      "a01"
+    ],
+    [
+      "a02",
+      "a01",
+      "a03",
+      "a04"
+    ],
+    [
+      "a01",
+      "a04",
+      "a03",
+      "a02"
+    ],
+    [
+      "a03",
+      "a04",
+      "a02",
+      "a01"
+    ],
+    [
+      "a01",
+      "a04",
+      "a02",
+      "a03"
+    ],
+    [
+      "a01",
+      "a03",
+      "a02",
+      "a04"
+    ]
+  ],
+  "scheduler": {
+    "logical_agents": 4,
+    "model_instances": 0,
+    "simultaneous_model_executions": 0,
+    "type": "serial_seeded_round_permutation",
+    "world_updates": "serial_authoritative"
+  },
+  "schema": "society-run-v1",
+  "seed": 31,
+  "source": {
+    "files": {
+      "config/candidates.json": "42c41a032559fdb80fc80bfdcbd726d17fda09fa0576d752b75ef56cb94ac5a6",
+      "config/pins.env": "2375a27bf136f917a6d04b998d719999b60820f3b101cf6f5cce54141f9aa3bd",
+      "society/__init__.py": "d844a757612ee89c64b6fd2ab37fd54205435996c4260f6aa09ee0d5087742ed",
+      "society/cognition.py": "906b3c5a006cc71cad07428d70eda8356cdd6fc6c18d67057da2eabc93a16ec0",
+      "society/controls.py": "7a7b4bd44f0d39e8b67cfe5463f1bf5c9610e55d82ac2da46f8d0a1b58ff87e3",
+      "society/memory.py": "5fd0006b01f0f004b887cdfce280008140f2861106051cbd84b497ee2b2effb4",
+      "society/metrics.py": "45811cbd5399d1c612f992853972bb1732bdf439c840dd89886beffdc5392185",
+      "society/parsing.py": "8f059e6ea408fa50beebe55895b2402fe77ccdfe697d204c7e78ac66338b0cf5",
+      "society/records.py": "754b000701a16053ca78688c4757c428dd527baf220b71afe20b11aab04ad014",
+      "society/recovery.py": "a9b87e28fbdfaffabd3fc35499fb95e374b6334f41bc913718238b50b7e796d0",
+      "society/runner.py": "9d29bc44e7a8f4e4c7ad4895bbe5d731343499921bbd0b1e3259e32ad663b4f4",
+      "society/scenarios.py": "41dffece8d80779cebb776f6f27b94cf60308b2860a01d5a4ec36f5fe9a976d3",
+      "society/world.py": "16056c99c1ba351538b6396e8743b47dc016dfea5a2adbdba904c936246c8524"
+    },
+    "git_commit": "a32fc5a02e230b4d5a07296bf94c6e101e0ef7e6",
+    "source_sha256": "b91451f8b753c317847c3f03a7b0e5b690eec8efb75feb7025183f2ff9c900ca",
+    "working_tree_status": "?? society/__init__.py\n?? society/cognition.py\n?? society/controls.py\n?? society/metrics.py\n?? society/parsing.py\n?? society/records.py\n?? society/runner.py"
+  },
+  "source_kind": "scripted_control",
+  "start_round": 0,
+  "stop_when_all_incapacitated": false,
+  "training": false
+}
