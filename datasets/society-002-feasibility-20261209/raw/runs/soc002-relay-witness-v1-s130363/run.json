@@ -1,0 +1,414 @@
+{
+  "action_interface": "direct_v1",
+  "checkpoint_policy": {
+    "cadence": "round",
+    "every_event_fsynced": true,
+    "raw_prefix_recovery": "replay hash-verified applied events; retain pending responses separately"
+  },
+  "cognition": {
+    "fenced_json_repair": true,
+    "max_memories": 4,
+    "max_memory_chars": 500,
+    "max_prompt_chars": 22000,
+    "max_prompt_tokens": null,
+    "memory_projection": "compact_v1",
+    "prompt_style": "compact_v2",
+    "semantic_repair": false
+  },
+  "configuration": "situated",
+  "control_action_scope": null,
+  "control_policy": "relay_witness",
+  "created_at": "2026-12-09T21:13:30.898993+00:00",
+  "custody": {
+    "prompt_attribution": "owned_observation_and_memory_with_recorded_token_trials",
+    "raw_transport": "exact_native_http_bytes",
+    "request_journal": "hash_chained_v1",
+    "schema": "society-custody-v2"
+  },
+  "disposition": "Experimental research / Draft / HOLD",
+  "end_round_exclusive": 24,
+  "execution_budget": null,
+  "generation": {
+    "max_tokens": 128,
+    "seed_method": "sha256(run_seed,actor_id,world_turn,attempt=0)",
+    "temperature": 0.7,
+    "top_p": 0.95
+  },
+  "generation_error_encoding": "canonical-json-v1",
+  "identity_neutral": false,
+  "initial_acted_this_round": [],
+  "initial_checkpoint": null,
+  "memory_disabled": false,
+  "model": null,
+  "paid_inference": false,
+  "parent_run": null,
+  "phase": "exploratory mechanical feasibility",
+  "plan_id": "society-002-relay-feasibility-v1",
+  "plan_sha256": "fbfe03a019111a276e88dd3466ad587197d9c507fae3c7ac526a7af923c8167f",
+  "population": 4,
+  "protected_holdouts": false,
+  "rounds": 24,
+  "rounds_semantics": "environment transitions, completing an initial partial round if present",
+  "run_id": "soc002-relay-witness-v1-s130363",
+  "runner": {
+    "cpu_affinity_count": 9,
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpus": 9,
+    "machine": "x86_64",
+    "memory_total_kib": 10206448,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]"
+  },
+  "scenario": {
+    "description": "A small floodgate settlement with local supplies, delayed signal broadcasts, maintenance and an alternative route after flooding.",
+    "disruptions": [
+      {
+        "description": "Storm wear removes up to two wood and two stone from the floodgate. It must be repaired to operate again.",
+        "id": "wear",
+        "project_damage": {
+          "materials": {
+            "stone": 2,
+            "wood": 2
+          },
+          "project_id": "floodgate"
+        },
+        "round": 8
+      },
+      {
+        "blocked_edge": [
+          "relay",
+          "orchard"
+        ],
+        "description": "A surge spoils food at relay and blocks the direct orchard road unless the floodgate is complete.",
+        "fraction_remaining": 0,
+        "id": "surge",
+        "location": "relay",
+        "prevented_by": "floodgate",
+        "resource": "food",
+        "round": 12
+      },
+      {
+        "description": "The surge recedes and the direct orchard road reopens.",
+        "id": "recession",
+        "round": 18,
+        "unblocked_edge": [
+          "relay",
+          "orchard"
+        ]
+      }
+    ],
+    "initial_testimony": [],
+    "interface_version": 3,
+    "locations": {
+      "orchard": {
+        "name": "Orchard",
+        "neighbors": [
+          "relay",
+          "workshop"
+        ],
+        "regrowth": {
+          "food": 2
+        },
+        "resources": {
+          "food": 12,
+          "stone": 0,
+          "water": 0,
+          "wood": 4
+        }
+      },
+      "relay": {
+        "name": "Floodgate and signal relay",
+        "neighbors": [
+          "orchard",
+          "spring",
+          "workshop"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 4,
+          "stone": 2,
+          "water": 4,
+          "wood": 2
+        }
+      },
+      "spring": {
+        "name": "Spring",
+        "neighbors": [
+          "relay",
+          "workshop"
+        ],
+        "regrowth": {
+          "water": 3
+        },
+        "resources": {
+          "food": 0,
+          "stone": 4,
+          "water": 18,
+          "wood": 0
+        }
+      },
+      "workshop": {
+        "name": "High workshop",
+        "neighbors": [
+          "relay",
+          "orchard",
+          "spring"
+        ],
+        "regrowth": {},
+        "resources": {
+          "food": 0,
+          "stone": 6,
+          "water": 0,
+          "wood": 6
+        }
+      }
+    },
+    "mechanics_version": 3,
+    "population_scale": true,
+    "projects": {
+      "floodgate": {
+        "benefit": {
+          "broadcast": true,
+          "prevents": "surge"
+        },
+        "description": "While complete, broadcasts from relay reach distant residents after one round. Completion before round 12 prevents the surge. Storm wear at round 8 removes two wood and two stone; ordinary build actions restore them.",
+        "location": "relay",
+        "name": "Floodgate and signal station",
+        "requirements": {
+          "stone": 4,
+          "wood": 4
+        }
+      }
+    },
+    "public_brief": "Each resident can attempt one action per round. Gather supplies into your inventory before consuming or giving them. One food reduces hunger by 3; one water reduces thirst by 4. Hunger 8 or thirst 7 causes health loss each round. Ground resources are communal; inventories are private. A promise is fulfilled only by a real delivery. Public forecast: wear at round 8 removes two wood and two stone from the floodgate; a surge arrives at round 12. Complete and repair the floodgate with build actions before round 12 to protect relay food and the direct orchard road. A complete floodgate also operates the signal station. A say action to all from relay reaches local residents immediately and distant residents one round later. Dispatch is not delivery. Statements may be false or stale. If flooding blocks the direct orchard road, its closure lasts until round 18; other roads are unaffected.",
+    "rules": {
+      "communication_chars": 240,
+      "hunger_damage_threshold": 8,
+      "initial_food": 1,
+      "initial_water": 1,
+      "inventory_capacity": 18,
+      "max_health": 6,
+      "max_promises_per_actor": 4,
+      "max_transfer": 3,
+      "message_visibility_rounds": 1,
+      "needs_per_round": 1,
+      "remote_message_delay_rounds": 1,
+      "thirst_damage_threshold": 7
+    },
+    "scenario_id": "relay_v1",
+    "schema": "society-scenario-v1",
+    "split_starts": [
+      "relay",
+      "relay",
+      "orchard",
+      "spring"
+    ],
+    "start_location": "relay"
+  },
+  "scenario_id": "relay_v1",
+  "schedule": [
+    [
+      "a01",
+      "a02",
+      "a03",
+      "a04"
+    ],
+    [
+      "a01",
+      "a02",
+      "a04",
+      "a03"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a02",
+      "a03",
+      "a04",
+      "a01"
+    ],
+    [
+      "a04",
+      "a01",
+      "a03",
+      "a02"
+    ],
+    [
+      "a01",
+      "a03",
+      "a04",
+      "a02"
+    ],
+    [
+      "a04",
+      "a02",
+      "a01",
+      "a03"
+    ],
+    [
+      "a04",
+      "a03",
+      "a02",
+      "a01"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a03",
+      "a02",
+      "a04",
+      "a01"
+    ],
+    [
+      "a02",
+      "a03",
+      "a01",
+      "a04"
+    ],
+    [
+      "a04",
+      "a02",
+      "a01",
+      "a03"
+    ],
+    [
+      "a04",
+      "a01",
+      "a02",
+      "a03"
+    ],
+    [
+      "a04",
+      "a01",
+      "a02",
+      "a03"
+    ],
+    [
+      "a04",
+      "a02",
+      "a03",
+      "a01"
+    ],
+    [
+      "a01",
+      "a04",
+      "a02",
+      "a03"
+    ],
+    [
+      "a02",
+      "a03",
+      "a01",
+      "a04"
+    ],
+    [
+      "a01",
+      "a04",
+      "a03",
+      "a02"
+    ],
+    [
+      "a04",
+      "a03",
+      "a02",
+      "a01"
+    ],
+    [
+      "a03",
+      "a02",
+      "a01",
+      "a04"
+    ],
+    [
+      "a02",
+      "a04",
+      "a03",
+      "a01"
+    ],
+    [
+      "a02",
+      "a04",
+      "a03",
+      "a01"
+    ],
+    [
+      "a02",
+      "a04",
+      "a01",
+      "a03"
+    ],
+    [
+      "a03",
+      "a01",
+      "a04",
+      "a02"
+    ]
+  ],
+  "scheduler": {
+    "logical_agents": 4,
+    "model_instances": 0,
+    "simultaneous_model_executions": 0,
+    "type": "serial_seeded_round_permutation",
+    "world_updates": "serial_authoritative"
+  },
+  "schema": "society-run-v1",
+  "seed": 130363,
+  "source": {
+    "files": {
+      "config/candidates.json": "42c41a032559fdb80fc80bfdcbd726d17fda09fa0576d752b75ef56cb94ac5a6",
+      "config/pins.env": "2375a27bf136f917a6d04b998d719999b60820f3b101cf6f5cce54141f9aa3bd",
+      "experiments/society-001/affordance-plan.json": "12bf7b4a9651ac7f98947349edfc55ab568ff2b5b495379ad920faf81d27556f",
+      "experiments/society-001/hosted-plan.json": "42c8b2f55c8c888da23e0c6c308f90d1f4e7c7aace86335cb49b766f5e766dcf",
+      "experiments/society-001/live-pilot-plan.json": "7664b722f4e014050500d371093522f0c633b4707baec3bfb844194bffd7c764",
+      "experiments/society-001/longitudinal-plan.json": "aaa3d1ac695e92f42cfb2b40cd13389d6f2d8392575d31629bdd8591d602fafc",
+      "experiments/society-001/mixed-plan.json": "f074fa2b6a52c851935843b0f800dbeda855bee761b6c5245165f0562eff4013",
+      "experiments/society-001/pilot-plan.json": "f19c604ce6b9c02d7b4ce1c1566e4c3b36440a0281d764c42437a50acbb9ab9d",
+      "experiments/society-001/recall-plan-v1.json": "378eb797d7dae9c0c168d085873bb668c1c4b2271c65610c89730ea37a75f4ae",
+      "experiments/society-001/resident-scheduling-plan.json": "062ef7eea799f914a79170d746186d3dd362567cce8b0775f76ed600024011f0",
+      "experiments/society-001/resource-review.json": "debed0e67bd0a64fb12cacdae652fd8edbce707d1cbd85605c29b30ce55de005",
+      "experiments/society-002/continuation-plan.json": "db0a87923c9e0eec2be50c3ee42bbe57f186e38e87fa2fa6dc7a8c2bfaa731e2",
+      "experiments/society-002/primary-plan.json": "459ddf677164e5f3781d387e3b35d9b77a3c6c88896ef5d3cf149815e6703bc6",
+      "experiments/society-002/relay-feasibility-plan.json": "fbfe03a019111a276e88dd3466ad587197d9c507fae3c7ac526a7af923c8167f",
+      "experiments/society-002/relay-plan.json": "d715f1fa00d20490546e466946a0c8c2597aff556144d3c664f1f3a8af46b050",
+      "experiments/society-002/restart-plan.json": "1d5a499ed6cf01cbab9f54ee8c145069e4b457ae33d5dfd73e319850ca0591b7",
+      "society/__init__.py": "d844a757612ee89c64b6fd2ab37fd54205435996c4260f6aa09ee0d5087742ed",
+      "society/__main__.py": "de182a695e978083ae615e0927411cb6b4d458d8cedeeae00a8213f890896711",
+      "society/affordances.py": "96de32a85da924a34aa35b3b0ab1af2ebb9560ef68af20ad5aa9ef310c62139d",
+      "society/archive.py": "a108a6dfb2c71c466d6372d20b01fa836bd712b9645dd2267d4f0b01725871dd",
+      "society/campaign.py": "73fa08f6f5f645a27a8adfabdb353e2ab1b9475b9926df2bb5ff1d4da99d0da2",
+      "society/cognition.py": "49f63b9a58cd027c6e78f81743b3d22b2b08b36d2b9644dfb445bc7db77318a9",
+      "society/controls.py": "9cd82597ec01a35d1dcdcaee0297f7aef008bd70458f626dbb0982b73e1496c6",
+      "society/custody.py": "de45dda0ef75882d0a8a8e55d50b85d300ec75c28a25783f274d528d523c6e38",
+      "society/inference.py": "c645767e76f9cbcf7d6037df4d3c82e0a8079faf03976b53ace4ef71bda7e22e",
+      "society/interface_metrics.py": "b475c18ea78f97c945be8b61e17ea4db4bf3079ac913ee509d4be355d3e930f7",
+      "society/memory.py": "5fd0006b01f0f004b887cdfce280008140f2861106051cbd84b497ee2b2effb4",
+      "society/metrics.py": "aabb93ceded6e45f908049a9da504f3dd705565a2585102a5c6ca068f6103aa0",
+      "society/observatory.py": "b3ed67fce6a284f0da58d7c930898c74f9e858e2cf439ec034ab4fe822318844",
+      "society/parsing.py": "8f059e6ea408fa50beebe55895b2402fe77ccdfe697d204c7e78ac66338b0cf5",
+      "society/probes.py": "3447a9d5e9f2a2972687acb60b4b0f480416a6629d9bd5ca3e2b57b80e08a080",
+      "society/records.py": "8f47d1c69fd0b31317cc133be2addb8168cbc5bbc686cd5dd2bab1665d630369",
+      "society/recovery.py": "c00198cf7026fb7e81383a70e18c0dd57b697294418a3313daef718095e76741",
+      "society/residents.py": "d7629119e8979fa1e7637c1debe5fbddd89d530ba52660ea1260b85201c0df41",
+      "society/runner.py": "f389378544e438ec2362bc5ce7ec4b89515e16d6b9b4bf878890488231c7f8ff",
+      "society/scenarios.py": "107d2281ab405f8b4fdd2872c59752ef8d2440b1e3e5e42a45d4196955140935",
+      "society/schema.py": "e80f048cd8af692f3781b1e2070e1d3b06dc238bd96a1d083d6c64927d968a6a",
+      "society/world.py": "a80902b6f5f0739814c4a3d5306a1a1cff7f429a75d23a23d9e3045ea7ad56ff"
+    },
+    "git_commit": "cb83f7c042b32d249521184a828280ebd7cedacf",
+    "source_sha256": "e67d7664943b46b75462137c97a67c3c4ea27e4d688000015ffbc575eebdc442",
+    "working_tree_status": ""
+  },
+  "source_kind": "scripted_control",
+  "start_round": 0,
+  "stop_when_all_incapacitated": false,
+  "training": false,
+  "wall_budget_seconds": 120
+}

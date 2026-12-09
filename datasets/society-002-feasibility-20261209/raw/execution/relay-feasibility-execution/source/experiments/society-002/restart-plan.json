@@ -1,0 +1,18 @@
+{
+  "schema": "society-checkpoint-probe-plan-v1",
+  "plan_id": "society-002-native-prefix-restart-v1",
+  "phase": "preregistered_public_development",
+  "disposition": "Experimental research / Draft / HOLD",
+  "declared_before_primary_inference": true,
+  "primary_plan_sha256": "459ddf677164e5f3781d387e3b35d9b77a3c6c88896ef5d3cf149815e6703bc6",
+  "prefix_completed_rounds": 4,
+  "continuation_rounds": 4,
+  "parent_run_ids": ["s2-lfm-situated-s104729", "s2-sprocket-situated-s104729"],
+  "seed_selection": "Both fixed original first-seed situated runs, selected before outputs. No surviving/competent-run selection.",
+  "procedure": "After each original primary run completes, copy only the exact original header, initial authority and first four completed rounds of event/journal bytes to a separate recovery prefix. Verify/recover that prefix, start a fresh same-pinned worker and generate four additional rounds from its actual checkpoint. Do not change the original primary run or call the copied prefix new inference.",
+  "settings": "Inherit exact original model/runtime, generation, cognitive profile, prompt, memory and world settings. No semantic repairs, scripted decisions or new state injection.",
+  "resource_budget": {"maximum_additional_model_calls": 32, "maximum_additional_tokens": 4096, "shared_primary_budget": true, "per_run_wall_seconds": 900},
+  "stop_rules": "Primary missing, unverified, shorter than four complete rounds or terminal at the fixed prefix: retain explicit nonexecution. Otherwise four additional rounds or all incapacitated, within the shared original wall deadline. No alternative prefix or model is selected.",
+  "measures": ["Exact source byte custody and deterministic recovered checkpoint", "First resumed prompt/selected-memory/seed equality against the corresponding original turn", "Full resumed-world replay", "Actual regenerated output/action equality reported descriptively, never assumed from a seed", "All failures and divergence retained"],
+  "interpretation": "Dependent checkpoint continuity diagnostic, not an independent society replicate, memory efficacy claim or a replacement of the unsuccessful original endpoint. Copied original prefix responses are not counted as new model outputs."
+}
