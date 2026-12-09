@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .records import (EventWriter, ShardedWriter, canonical_bytes, digest,
+from .records import (EventWriter, JournalWriter, canonical_bytes, digest,
                       host_identity, iter_records, read_json, source_identity,
                       utc_now, verify_chain, write_json)
 
@@ -160,6 +160,7 @@ def run_experiment(
     stop_when_all_incapacitated: bool = False,
     checkpoint_cadence: str = "round",
     action_interface: str = "direct_v1",
+    execution_budget: dict | None = None,
 ) -> dict:
     from .cognition import build_prompt, seed_for_turn
     from .controls import choose_action
@@ -217,9 +218,13 @@ def run_experiment(
                       "model_instances": getattr(adapter, "resident_count", 1) if adapter else 0,
                       "world_updates": "serial_authoritative"},
         "initial_checkpoint": copy.deepcopy(initial_checkpoint), "parent_run": parent_run,
+        "execution_budget": copy.deepcopy(execution_budget), "wall_budget_seconds": wall_budget_seconds,
         "stop_when_all_incapacitated": stop_when_all_incapacitated,
         "training": False, "paid_inference": False, "protected_holdouts": False,
         "generation_error_encoding": "canonical-json-v1",
+        "custody": {"schema": "society-custody-v2", "request_journal": "hash_chained_v1",
+                    "prompt_attribution": "owned_observation_and_memory_with_recorded_token_trials",
+                    "raw_transport": "exact_native_http_bytes"},
         "checkpoint_policy": {"cadence": checkpoint_cadence, "every_event_fsynced": True,
                               "raw_prefix_recovery": "replay hash-verified applied events; retain pending responses separately"},
     }
@@ -252,7 +257,7 @@ def run_experiment(
     termination_reason = None
     write_json(output / "run_status.json", {"status": status, "started_at": metadata["created_at"]})
     event_writer = EventWriter(output, run_id, header_hash)
-    journal = ShardedWriter(output, "requests")
+    journal = JournalWriter(output, run_id, header_hash)
     try:
         for order in metadata["schedule"]:
             current_round = world.round
@@ -269,6 +274,7 @@ def run_experiment(
                 cognitive = None
                 generation = None
                 prompt_error = None
+                prompt_failure = None
                 try:
                     cognitive = build_prompt(
                         observation, world.memory_for(actor_id), configuration,
@@ -284,13 +290,16 @@ def run_experiment(
                     # This is a retained scaffolding/inference failure, not a
                     # fabricated model response or a successful model wait.
                     prompt_error = f"{type(exc).__name__}: {exc}"
+                    prompt_failure = {"type": type(exc).__name__, "message": str(exc),
+                                      "failed_exchange": copy.deepcopy(getattr(exc, "exchange", None)),
+                                      "preflight_context": copy.deepcopy(getattr(exc, "preflight_context", None))}
                 messages = cognitive["messages"] if cognitive else []
                 request = {"messages": messages, "seed": turn_seed,
                            "max_tokens": max_tokens, "temperature": temperature, "top_p": top_p}
                 if action_interface == "physical_affordances_v1":
                     request["json_schema_override"] = affordances["json_schema"]
                 request_id = f"{run_id}:q{event_writer.count + 1:06d}"
-                journal.append({"kind": "request_started", "request_id": request_id,
+                request_receipt = journal.append({"kind": "request_started", "request_id": request_id,
                                 "actor_id": actor_id, "round": current_round,
                                 "source_kind": kind, "request": request,
                                 "prompt_error": prompt_error, "created_at": utc_now()})
@@ -299,6 +308,7 @@ def run_experiment(
                                   "error": prompt_error, "model_generated": False,
                                   "generation_requested": False, "model_output_received": False,
                                   "latency_seconds": 0.0, "completion_tokens": 0}
+                    generation["prompt_failure"] = prompt_failure
                 elif adapter is not None:
                     try:
                         generation = adapter.generate(messages, seed=turn_seed, max_tokens=max_tokens,
@@ -326,7 +336,7 @@ def run_experiment(
                                   "generation_requested": False, "model_output_received": False,
                                   "completion_tokens": None, "control_policy": control_policy,
                                   "authorship": "human-authored deterministic policy"}
-                journal.append({"kind": "response_received", "request_id": request_id,
+                response_receipt = journal.append({"kind": "response_received", "request_id": request_id,
                                 "actor_id": actor_id, "round": current_round,
                                 "source_kind": kind, "generation": generation,
                                 "received_at": utc_now()})
@@ -345,6 +355,8 @@ def run_experiment(
                 record = event_writer.append({
                     "tick": current_round, "turn": world.turn, "actor_id": actor_id,
                     "source_kind": kind, "request_id": request_id, "request": request,
+                    "request_record_sha256": request_receipt["record_sha256"],
+                    "response_record_sha256": response_receipt["record_sha256"],
                     "generation": generation, "parse": parsed, "proposed_action": proposal,
                     "validation": receipt, "observation": observation,
                     "projected_observation": cognitive["projected_observation"] if cognitive else None,
@@ -396,6 +408,8 @@ def run_experiment(
                       "rounds_completed": world.round - metadata["start_round"],
                       "events": len(events), "elapsed_seconds": time.monotonic() - started,
                       "last_record_sha256": event_writer.last_hash,
+                      "journal_records": journal.count,
+                      "last_journal_record_sha256": journal.last_hash,
                       "world_final_sha256": world.state_hash(), "run_header_sha256": header_hash}
         write_json(output / "run_status.json", run_status)
         # Derivation failures cannot erase the source or the failure receipt.
@@ -411,6 +425,7 @@ def run_experiment(
 def verify_run(path: str | Path, *, replay: bool = True) -> dict:
     """Verify raw custody and re-execute only authority logic, never inference."""
     from .parsing import parse_action
+    from .custody import verify_request_journal, verify_prompt_record, verify_native_record
     path = Path(path)
     metadata = read_json(path / "run.json")
     initial = read_json(path / "initial_state.json")
@@ -420,8 +435,11 @@ def verify_run(path: str | Path, *, replay: bool = True) -> dict:
     status = read_json(path / "run_status.json")
     if chain["last_record_sha256"] != status["last_record_sha256"] or len(events) != status["events"]:
         raise ValueError("run status does not bind the complete event stream")
+    if status.get("run_header_sha256") != digest(metadata):
+        raise ValueError("run status does not bind the immutable run header")
+    journal_audit = verify_request_journal(path, metadata, events, status=status)
     if not replay:
-        return {**chain, "replayed": False}
+        return {**chain, "replayed": False, "journal": journal_audit}
     world = _base_world(metadata)
     if world.snapshot() != initial:
         raise ValueError("initial state differs from scenario/seed/checkpoint")
@@ -436,11 +454,15 @@ def verify_run(path: str | Path, *, replay: bool = True) -> dict:
                 environment_receipts = list(world.advance_round())
             receipt = environment_receipts.pop(0)
         else:
+            if record["source_kind"] != metadata["source_kind"]:
+                raise ValueError("event source differs from declared run authorship")
             observed = world.observe(record["actor_id"])
             if observed != record["observation"]:
                 raise ValueError(f"observation mismatch at event {record['event_index']}")
             verify_affordance_record(record, metadata)
             verify_resident_record(record, metadata)
+            verify_prompt_record(record, metadata, world.memory_for(record["actor_id"]))
+            verify_native_record(record, metadata)
             raw = record["generation"].get("raw_text", "")
             parsed = parse_action(raw)
             if record["generation"].get("error"):
@@ -463,4 +485,5 @@ def verify_run(path: str | Path, *, replay: bool = True) -> dict:
     if {a: world.memory_for(a) for a in world.agent_ids} != read_json(path / "final_memory.json"):
         raise ValueError("final memory does not replay")
     return {**chain, "replayed": True, "world_final_sha256": world.state_hash(),
-            "model_calls_during_replay": 0, "run_status": status["status"]}
+            "model_calls_during_replay": 0, "run_status": status["status"], "journal": journal_audit,
+            "owned_prompt_attribution": metadata.get("custody", {}).get("schema") == "society-custody-v2"}

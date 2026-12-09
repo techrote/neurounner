@@ -14,7 +14,7 @@ import random
 from typing import Any
 
 CONTROL_VERSION = "selected-observation-memory-v3-batched-consumption"
-POLICIES = ("wait", "random", "cooperative", "selfish")
+POLICIES = ("wait", "random", "cooperative", "selfish", "relay_witness", "relay_witness_v0", "relay_no_repair")
 CONTROL_PROVENANCE = {
     "source_kind": "scripted_control",
     "author": "human-authored deterministic algorithm",
@@ -23,6 +23,89 @@ CONTROL_PROVENANCE = {
     "observation_scope": "same projected observation and selected episodic records supplied to model",
     "semantic_location_prior": "food: orchard/garden/farm; water: spring/well/bank; materials: grove/forest/quarry/ridge",
 }
+
+RELAY_WITNESS_PROVENANCE = {
+    "source_kind": "scripted_control", "model_generated": False,
+    "version": "relay-v1-authored-feasibility-schedule-v1",
+    "author": "human-authored scenario-specific schedule",
+    "purpose": "mechanical reachability, never autonomous competence or a matched adaptive baseline",
+    "uses_authored_scenario_knowledge": True,
+    "observation_scope": "reads actor id, round and own local view; no live full-world state access",
+    "population": 4, "rounds": 24,
+}
+
+
+def relay_witness_action(observation: dict, *, schedule_version: int = 1,
+                         perform_repairs: bool = True) -> dict:
+    """A disclosed finite reachability witness, with its failed pilot preserved.
+
+    The plan is authored before model evaluation. ``schedule_version=0`` keeps
+    the first exploratory schedule, which completes construction and repair but
+    loses two residents through late consumption. It is not silently corrected
+    in archived evidence. ``perform_repairs=False`` is an intervention control:
+    the two repair actions become explicit waits; all remaining actions stay
+    unchanged, including any failed plans after the resulting road closure.
+    """
+    if observation.get("scenario_id") != "relay_v1":
+        raise ValueError("relay witness requires the separately declared relay_v1 scenario")
+    if type(schedule_version) is not int or schedule_version not in (0, 1):
+        raise ValueError("unknown relay witness schedule version")
+    actor_id = observation.get("agent", {}).get("id")
+    if actor_id not in ("a01", "a02", "a03", "a04"):
+        raise ValueError("relay witness is registered for exactly four residents")
+    round_number = observation.get("round")
+    if type(round_number) is not int or not 0 <= round_number < 24:
+        raise ValueError("relay witness has a fixed 24-round horizon")
+    first = [
+        ("gather", "wood", 2), ("build", "wood", 2),
+        ("gather", "food", 1), ("gather", "water", 1),
+        ("consume", "food", 2), ("consume", "water", 2),
+        ("move", "orchard"), ("gather", "food", 3),
+        ("move", "relay"), ("move", "spring"), ("gather", "water", 3),
+        ("consume", "food", 2), ("consume", "water", 2), ("move", "relay"),
+        ("say",), ("wait",), ("move", "orchard"), ("gather", "food", 3),
+        ("consume", "food", 1), ("consume", "water", 1), ("move", "relay"),
+        ("move", "spring"), ("gather", "water", 3), ("consume", "food", 2),
+    ]
+    second = list(first)
+    second[0], second[1] = ("gather", "stone", 2), ("build", "stone", 2)
+    second[14], second[15] = ("promise", "a01", "food", 1, 16), ("give", "a01", "food", 1)
+    third = [
+        ("gather", "wood", 2), ("gather", "wood", 2), ("move", "relay"), ("build", "wood", 2),
+        ("gather", "food", 1), ("consume", "food", 2), ("gather", "water", 1), ("consume", "water", 2),
+        ("build", "wood", 2), ("move", "orchard"), ("gather", "food", 3), ("consume", "food", 1),
+        ("move", "relay"), ("move", "spring"), ("gather", "water", 3), ("consume", "water", 2),
+        ("consume", "food", 2), ("move", "relay"), ("move", "orchard"), ("gather", "food", 3),
+        ("consume", "food", 1), ("consume", "water", 1), ("move", "relay"), ("move", "spring"),
+    ]
+    fourth = list(third)
+    for index in (0, 1, 3, 8):
+        fourth[index] = (fourth[index][0], "stone", 2)
+    if schedule_version == 1:
+        first[15] = ("consume", "food", 1)
+        first[18] = second[18] = ("consume", "food", 2)
+        second[23] = ("consume", "food", 1)
+        for schedule in (third, fourth):
+            schedule[11] = ("consume", "food", 2)
+            schedule[16] = ("consume", "food", 1)
+            schedule[20] = ("consume", "food", 2)
+    if not perform_repairs:
+        third[8] = fourth[8] = ("wait",)
+    item = [first, second, third, fourth][int(actor_id[1:]) - 1][round_number]
+    action = {"action": item[0]}
+    if item[0] in ("gather", "consume", "build"):
+        action.update({"resource": item[1], "amount": item[2]})
+    if item[0] == "build":
+        action["target"] = "floodgate"
+    if item[0] == "move":
+        action["target"] = item[1]
+    if item[0] == "say":
+        action.update({"target": "all", "text": "I visited spring. That observation is historical; check current supplies."})
+    if item[0] in ("promise", "give"):
+        action.update({"target": item[1], "resource": item[2], "amount": item[3]})
+    if item[0] == "promise":
+        action["deadline"] = item[4]
+    return action
 
 
 def _number(value: Any, default: float = 0) -> float:
@@ -167,6 +250,9 @@ def choose_action(observation: dict, policy: str = "cooperative", seed: int = 0,
         raise ValueError(f"unknown scripted control policy: {policy}")
     if not isinstance(observation, dict):
         raise TypeError("observation must be a dictionary")
+    if policy in ("relay_witness", "relay_witness_v0", "relay_no_repair"):
+        return relay_witness_action(observation, schedule_version=0 if policy == "relay_witness_v0" else 1,
+                                    perform_repairs=policy != "relay_no_repair")
     memories = memories or []
     if not isinstance(memories, list) or any(not isinstance(m, dict) for m in memories):
         raise TypeError("memories must be a list of records")

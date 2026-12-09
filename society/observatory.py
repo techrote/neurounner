@@ -3,12 +3,69 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
 from typing import Iterable
 
 from .metrics import compute_metrics
+from .records import digest, verify_chain
+
+
+def _keep_original(path: Path, originals: dict, binary_originals: dict, digests: dict) -> bytes:
+    raw = path.read_bytes()
+    digests[path.name] = hashlib.sha256(raw).hexdigest()
+    try:
+        originals[path.name] = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        # An interrupted write can end halfway through a UTF-8 character. Keep
+        # those bytes exactly; a replacement character would corrupt export.
+        binary_originals[path.name] = base64.b64encode(raw).decode("ascii")
+    return raw
+
+
+def _journal_view(root: Path, events: list[dict], metadata: dict, status: dict,
+                  originals: dict, binary_originals: dict, digests: dict) -> dict:
+    single = root / "requests.jsonl"
+    shards = sorted(root.glob("requests-*.jsonl"))
+    if single.exists() and shards:
+        raise ValueError(f"ambiguous request logs (single plus shards): {root}")
+    paths = [single] if single.exists() else shards
+    records, issues = [], []
+    for path in paths:
+        raw = _keep_original(path, originals, binary_originals, digests)
+        for number, line in enumerate(raw.splitlines(keepends=True), 1):
+            if not line.endswith(b"\n"):
+                issues.append({"file": path.name, "line": number, "error": "incomplete journal tail",
+                               "bytes": len(line), "sha256": hashlib.sha256(line).hexdigest()})
+                break
+            try:
+                record = json.loads(line)
+                if not isinstance(record, dict):
+                    raise ValueError("record must be an object")
+            except (ValueError, UnicodeDecodeError) as exc:
+                issues.append({"file": path.name, "line": number,
+                               "error": f"malformed journal record: {exc}"})
+                continue
+            records.append({"file": path.name, "line": number, "record": record})
+    applied = {e.get("request_id") for e in events if e.get("source_kind") in ("model", "scripted_control")}
+    requests = {row["record"].get("request_id") for row in records if row["record"].get("kind") == "request_started"}
+    responses = {row["record"].get("request_id") for row in records if row["record"].get("kind") == "response_received"}
+    if paths:
+        from .custody import verify_request_journal
+        try:
+            audit = verify_request_journal(root, metadata, events, status=status)
+        except (ValueError, KeyError, TypeError, UnicodeError) as exc:
+            audit = {"verified": False, "error": f"{type(exc).__name__}: {exc}",
+                     "hash_chained": metadata.get("custody", {}).get("schema") == "society-custody-v2"}
+    else:
+        audit = {"verified": None, "hash_chained": None, "error": "no request journal archived"}
+    return {"records": records, "parse_issues": issues, "complete_records": len(records),
+            "pending_request_ids": sorted(str(x) for x in requests - responses),
+            "unapplied_response_ids": sorted(str(x) for x in responses - applied),
+            "audit": audit,
+            "note": "Every original journal byte is embedded, including incomplete tails. Parsed-prefix counts are not proof of complete custody. Unapplied native responses are evidence only; the viewer never turns them into world actions."}
 
 
 def _load_json(path: Path, default=None):
@@ -38,12 +95,12 @@ def load_run(directory: str | Path) -> dict:
     if not isinstance(metadata, dict) or not isinstance(initial, dict):
         raise ValueError(f"run.json and initial_state.json are required objects: {root}")
     events = []
-    originals = {}
+    originals, binary_originals = {}, {}
     digests = {}
     for path in event_paths:
-        raw = path.read_bytes()
-        originals[path.name] = raw.decode("utf-8")
-        digests[path.name] = hashlib.sha256(raw).hexdigest()
+        raw = _keep_original(path, originals, binary_originals, digests)
+        if path.name not in originals:
+            raise ValueError(f"event file is not complete UTF-8: {path.name}; use prefix recovery to inspect interrupted bytes")
         for number, line in enumerate(originals[path.name].splitlines(), 1):
             if not line.strip():
                 continue
@@ -66,19 +123,29 @@ def load_run(directory: str | Path) -> dict:
     if not isinstance(final, dict):
         final = next((e["state_after"] for e in reversed(events) if isinstance(e.get("state_after"), dict)), initial)
     status = _load_json(root / "run_status.json", {"status": "unrecorded"})
-    summary = _load_json(root / "summary.json")
-    if not isinstance(summary, dict):
-        summary = compute_metrics(events, initial, final, metadata)
-    for name in ("run.json", "initial_state.json", "initial_memory.json", "final_state.json", "final_memory.json", "summary.json", "run_status.json"):
+    stored_summary = _load_json(root / "summary.json")
+    summary = compute_metrics(events, initial, final, metadata)
+    for name in ("run.json", "initial_state.json", "initial_memory.json", "final_state.json", "final_memory.json", "summary.json", "run_status.json", "checkpoint.json", "checkpoint.json.recovery.json"):
         path = root / name
         if path.exists():
-            raw = path.read_bytes()
-            originals[name] = raw.decode("utf-8")
-            digests[name] = hashlib.sha256(raw).hexdigest()
+            _keep_original(path, originals, binary_originals, digests)
+    journal = _journal_view(root, events, metadata, status, originals, binary_originals, digests)
+    chained = bool(events) and all("record_sha256" in event for event in events)
+    if chained or metadata.get("custody", {}).get("schema") == "society-custody-v2":
+        try:
+            event_chain = verify_chain(events, run_id=metadata["run_id"], header_sha256=digest(metadata))
+        except (ValueError, KeyError, TypeError) as exc:
+            event_chain = {"verified": False, "error": f"{type(exc).__name__}: {exc}"}
+    else:
+        event_chain = {"verified": None, "error": "event chain not recorded in this supplied history"}
     return {"metadata": metadata, "initial_state": initial, "final_state": final,
             "final_memory": _load_json(root / "final_memory.json", {}), "status": status,
             "events": events, "summary": summary, "source_directory": root.name,
-            "file_sha256": digests, "raw_files": originals}
+            "stored_summary": stored_summary, "summary_origin": "recomputed read-only from embedded event/state records",
+            "journal": journal,
+            "integrity": {"event_chain": event_chain, "world_replay_performed_by_viewer": False,
+                          "interpretation": "Consistent hashes and request links do not prove independent authenticity or model competence. The separate authority verifier must reconstruct the world."},
+            "file_sha256": digests, "raw_files": originals, "raw_files_base64": binary_originals}
 
 
 def discover_runs(paths: Iterable[str | Path]) -> list[Path]:

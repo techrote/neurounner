@@ -1,0 +1,50 @@
+{
+  "schema": "society-campaign-plan-v1",
+  "plan_id": "society-002-relay-feasibility-v1",
+  "phase": "exploratory mechanical feasibility",
+  "disposition": "Experimental research / Draft / HOLD",
+  "declared_before_successor_model_inference": true,
+  "feasibility_schedule_explored_before_registration": true,
+  "interpretation": "These are authored finite schedules and deliberate negative controls. They test reachability and causal world mechanics; no model is called and no autonomous behavior is inferred. The failed exploratory schedule is retained as v0, not replaced.",
+  "scenario_id": "relay_v1",
+  "scenario_canonical_sha256": "39a8419e23ab183e517b883cf1d3b01f9f1cc522fb9e96211782dbebf5ba7209",
+  "population": 4,
+  "seed_identities": [104729, 130363],
+  "rounds": 24,
+  "stop_rules": "Exactly 24 rounds and 96 logical action attempts in every condition, including attempted actions of incapacitated residents. No retry, replacement or favorable-run selection.",
+  "checkpoint_cadence": "round",
+  "action_interface": "direct_v1",
+  "generation": {"max_tokens": 128, "temperature": 0.7, "top_p": 0.95},
+  "generation_settings_note": "Retained common runner settings; scripted controls invoke no native generation and have no model tokens or inference latency.",
+  "cognition": {
+    "prompt_style": "compact_v2",
+    "memory_projection": "compact_v1",
+    "max_memories": 4,
+    "max_memory_chars": 500,
+    "max_prompt_chars": 22000
+  },
+  "resource_budget": {"model_calls": 0, "paid_inference": false, "wall_budget_seconds_per_run": 120},
+  "required_mechanical_witness": [
+    "Initial construction uses actually gathered owned materials.",
+    "Round-eight wear physically removes materials and disables the project.",
+    "Repair uses new owned material contributions before the round-twelve surge.",
+    "The repaired project prevents the surge; its matched no-repair intervention does not.",
+    "One local recipient receives a signal at dispatch; two remote recipients receive it one round later.",
+    "A promise changes trust only after actual resource delivery.",
+    "The successful witness retains all four residents alive at round twenty-four; health is reported separately.",
+    "Replay and round-boundary continuation preserve every transition and personal memory record."
+  ],
+  "controls": {
+    "relay_witness": "Corrected human-authored scenario-specific feasibility schedule v1, not an adaptive non-model baseline.",
+    "relay_witness_v0": "Preserved first exploratory schedule: completes repair but consumes food too late and loses two residents.",
+    "relay_no_repair": "Exactly schedule v1 with its two round-eight repairs replaced by explicit waits. All subsequent failed actions are retained; no rerouting rescue is inserted."
+  },
+  "runs": [
+    {"run_id": "soc002-relay-witness-v1-s104729", "scenario": "relay_v1", "seed": 104729, "population": 4, "rounds": 24, "configuration": "situated", "control": "relay_witness", "wall_budget_seconds": 120},
+    {"run_id": "soc002-relay-witness-v1-s130363", "scenario": "relay_v1", "seed": 130363, "population": 4, "rounds": 24, "configuration": "situated", "control": "relay_witness", "wall_budget_seconds": 120},
+    {"run_id": "soc002-relay-witness-v0-s104729", "scenario": "relay_v1", "seed": 104729, "population": 4, "rounds": 24, "configuration": "situated", "control": "relay_witness_v0", "wall_budget_seconds": 120},
+    {"run_id": "soc002-relay-witness-v0-s130363", "scenario": "relay_v1", "seed": 130363, "population": 4, "rounds": 24, "configuration": "situated", "control": "relay_witness_v0", "wall_budget_seconds": 120},
+    {"run_id": "soc002-relay-no-repair-s104729", "scenario": "relay_v1", "seed": 104729, "population": 4, "rounds": 24, "configuration": "situated", "control": "relay_no_repair", "wall_budget_seconds": 120},
+    {"run_id": "soc002-relay-no-repair-s130363", "scenario": "relay_v1", "seed": 130363, "population": 4, "rounds": 24, "configuration": "situated", "control": "relay_no_repair", "wall_budget_seconds": 120}
+  ]
+}

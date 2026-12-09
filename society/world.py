@@ -84,6 +84,22 @@ class World:
         result.locations = copy.deepcopy(config["locations"])
         result.projects = copy.deepcopy(config.get("projects", {}))
         result.rules = copy.deepcopy(config["rules"])
+        if result._successor_mechanics:
+            delay = result.rules.get("remote_message_delay_rounds", 0)
+            if type(delay) is not int or not 0 <= delay <= 12:
+                raise ValueError("remote message delay must be an integer in 0..12")
+            for disruption in config.get("disruptions", []):
+                damage = disruption.get("project_damage")
+                if damage is None:
+                    continue
+                if (not isinstance(damage, dict) or set(damage) != {"project_id", "materials"}
+                        or damage["project_id"] not in result.projects
+                        or not isinstance(damage["materials"], dict) or not damage["materials"]
+                        or not set(damage["materials"]) <= set(result.projects[damage["project_id"]]["requirements"])
+                        or any(type(n) is not int or n <= 0 for n in damage["materials"].values())):
+                    raise ValueError("invalid project damage definition")
+        elif any("project_damage" in disruption for disruption in config.get("disruptions", [])):
+            raise ValueError("project damage requires explicit successor mechanics")
         scale = max(1, math.ceil(population / 4)) if config.get("population_scale") else 1
         for location_id, location in result.locations.items():
             location["id"] = location_id
@@ -155,6 +171,10 @@ class World:
     def tick(self) -> int:
         return self._event_count
 
+    @property
+    def _successor_mechanics(self) -> bool:
+        return self.config.get("mechanics_version", 1) >= 3
+
     def _objective_view(self, actor: dict) -> list[dict]:
         output = []
         for objective in actor["objectives"]:
@@ -200,6 +220,23 @@ class World:
             observation["public_brief"] = self.config.get("public_brief", "")
             observation["limits"] = {key: self.rules[key] for key in ("inventory_capacity", "max_transfer", "communication_chars", "needs_per_round", "hunger_damage_threshold", "thirst_damage_threshold", "max_health")}
             observation["limits"].update({"food_restore": 3, "water_restore": 4})
+        if self._successor_mechanics:
+            observation["limits"]["remote_message_delay_rounds"] = self.rules.get("remote_message_delay_rounds", 0)
+            # Queue contents, other recipients and remote locations are observer
+            # metadata. A recipient sees only its own actual delivery, and the
+            # visibility window begins at delivery rather than at dispatch.
+            observation["messages"] = []
+            fields = ("id", "round", "tick", "source", "target", "text", "source_kind", "claim")
+            for message in self.communications:
+                if actor_id not in message["recipients"]:
+                    continue
+                delivered = message.get("delivery_rounds", {}).get(actor_id, message["round"])
+                if delivered < self.round - self.rules["message_visibility_rounds"]:
+                    continue
+                view = {key: copy.deepcopy(message[key]) for key in fields if key in message}
+                view.update({"dispatched_round": message["round"], "delivered_round": delivered})
+                observation["messages"].append(view)
+            observation["messages"] = observation["messages"][-8:]
         return observation
 
     def facts(self) -> dict:
@@ -409,11 +446,20 @@ class World:
                         self._remember(other_id, "observation", "environment", f"Project {project['id']} is complete.", {"event_id": event_id, "authority": "direct_observation"}, {"key": f"project:{project['id']}:complete", "value": True})
         elif kind == "say":
             recipients = [a for a in self.agent_ids if a != actor_id and self.agents[a]["location"] == actor["location"]] if action["target"] == "all" else [action["target"]]
+            local_recipients = list(recipients)
             # A completed beacon widens only broadcasts spoken at its location.
             if action["target"] == "all" and any(p["complete"] and p["location"] == actor["location"] and p.get("benefit", {}).get("broadcast") for p in self.projects.values()):
                 recipients = [a for a in self.agent_ids if a != actor_id]
+            pending = []
+            if self._successor_mechanics and self.rules.get("remote_message_delay_rounds", 0):
+                pending = [a for a in recipients if a not in local_recipients]
+                recipients = local_recipients
             message = {"id": f"message-{len(self.communications) + 1:06d}", "round": self.round, "tick": self.tick,
                        "source": actor_id, "target": action["target"], "recipients": recipients, "text": action["text"], "source_kind": "agent_utterance"}
+            if self._successor_mechanics:
+                message["delivery_rounds"] = {a: self.round for a in recipients}
+                message["pending_recipients"] = pending
+                message["deliver_round"] = (self.round + self.rules["remote_message_delay_rounds"] if pending else None)
             if "claim" in action:
                 message["claim"] = copy.deepcopy(action["claim"])
             self.communications.append(message)
@@ -421,6 +467,9 @@ class World:
             for recipient in recipients:
                 self._remember(recipient, "testimony", actor_id, action["text"], {"event_id": event_id, "message_id": message["id"], "authority": "agent_statement_unverified"}, message.get("claim"))
             effects.append({"type": "communication", "message_id": message["id"], "source": actor_id, "recipients": recipients, "claim": copy.deepcopy(message.get("claim"))})
+            if pending:
+                effects.append({"type": "communication_queued", "message_id": message["id"], "source": actor_id,
+                                "pending_recipients": list(pending), "deliver_round": message["deliver_round"]})
         elif kind == "promise":
             commitment = {"id": f"promise-{len(self.commitments) + 1:06d}", "promisor": actor_id, "recipient": action["target"], "resource": resource,
                           "amount": amount, "remaining": amount, "deadline": action["deadline"], "created_round": self.round, "status": "open"}
@@ -500,6 +549,18 @@ class World:
             prevented = disruption.get("prevented_by") and self.projects[disruption["prevented_by"]]["complete"]
             effect = {"type": "disruption_prevented" if prevented else "disruption", "event_id": disruption["id"], "description": disruption["description"]}
             if not prevented:
+                if self._successor_mechanics and "project_damage" in disruption:
+                    damage = disruption["project_damage"]
+                    project = self.projects[damage["project_id"]]
+                    was_complete = project["complete"]
+                    removed = {resource: min(project["contributed"][resource], amount * scale)
+                               for resource, amount in damage["materials"].items()}
+                    for resource, amount in removed.items():
+                        project["contributed"][resource] -= amount
+                    project["complete"] = all(project["contributed"][r] == n for r, n in project["requirements"].items())
+                    effects.append({"type": "project_damage", "event_id": disruption["id"], "project_id": project["id"],
+                                    "location": project["location"], "materials_removed": removed,
+                                    "was_complete": was_complete, "complete": project["complete"]})
                 if "location" in disruption:
                     location = self.locations[disruption["location"]]
                     resource = disruption["resource"]
@@ -521,6 +582,8 @@ class World:
             effects.append(effect)
             for actor_id, actor in self.agents.items():
                 affected = disruption.get("location") == actor["location"] or actor["location"] in disruption.get("blocked_edge", []) or actor["location"] in disruption.get("unblocked_edge", [])
+                if self._successor_mechanics and "project_damage" in disruption:
+                    affected = affected or self.projects[disruption["project_damage"]["project_id"]]["location"] == actor["location"]
                 if affected:
                     self._remember(actor_id, "observation", "environment", ("Prevented: " if prevented else "Observed: ") + disruption["description"], {"event_id": event_id, "authority": "local_environment_change", "disruption_id": disruption["id"]})
         for location_id, location in self.locations.items():
@@ -547,6 +610,22 @@ class World:
                 effects.append({"type": "commitment_broken", "commitment_id": commitment["id"], "promisor": commitment["promisor"], "recipient": commitment["recipient"], "remaining": commitment["remaining"]})
                 for participant in (commitment["promisor"], commitment["recipient"]):
                     self._remember(participant, "observation", "environment", f"Commitment {commitment['id']} missed its deadline; {commitment['remaining']} {commitment['resource']} remains undelivered.", {"event_id": event_id, "authority": "commitment_ledger"})
+        if self._successor_mechanics:
+            for message in self.communications:
+                pending = message.get("pending_recipients", [])
+                if not pending or message["deliver_round"] > self.round:
+                    continue
+                delivered = list(pending)
+                for recipient in delivered:
+                    message["delivery_rounds"][recipient] = self.round
+                    self._remember(recipient, "testimony", message["source"], message["text"],
+                                   {"event_id": event_id, "message_id": message["id"], "authority": "agent_statement_unverified",
+                                    "dispatched_round": message["round"], "delivered_round": self.round}, message.get("claim"))
+                message["recipients"] = sorted(message["recipients"] + delivered)
+                message["pending_recipients"] = []
+                effects.append({"type": "communication_delivered", "message_id": message["id"], "source": message["source"],
+                                "recipients": delivered, "dispatched_round": message["round"], "delivered_round": self.round,
+                                "claim": copy.deepcopy(message.get("claim"))})
         receipt = {"schema": "society-transition-v1", "kind": "environment", "event_id": event_id,
                    "actor_id": None, "round": self.round, "turn": self.turn, "tick": self.tick,
                    "proposed_action": None, "raw_response": "", "parse_error": None, "accepted": True, "reason": "environment_transition",
@@ -583,6 +662,20 @@ class World:
                 raise ValueError("project resource invariant violated")
             if project["complete"] != all(project["contributed"][r] == n for r, n in project["requirements"].items()):
                 raise ValueError("project completion invariant violated")
+        if self._successor_mechanics:
+            for message in self.communications:
+                if "delivery_rounds" not in message:  # Authored initial testimony.
+                    continue
+                recipients = message["recipients"]
+                pending = message["pending_recipients"]
+                if (len(recipients) != len(set(recipients)) or len(pending) != len(set(pending))
+                        or set(recipients) & set(pending)
+                        or not set(recipients + pending) <= set(self.agents)
+                        or set(message["delivery_rounds"]) != set(recipients)
+                        or any(type(r) is not int or not message["round"] <= r <= self.round
+                               for r in message["delivery_rounds"].values())
+                        or pending and (type(message["deliver_round"]) is not int or message["deliver_round"] <= self.round)):
+                    raise ValueError("message delivery invariant violated")
 
     def checkpoint(self) -> dict:
         checkpoint = {"schema": "society-world-checkpoint-v1", "config": copy.deepcopy(self.config), "seed": self.seed, "population": self.population,

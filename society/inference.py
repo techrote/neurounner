@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import concurrent.futures
 import collections
+import base64
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -40,9 +42,12 @@ class InferenceError(RuntimeError):
 
 
 class ProtocolError(InferenceError):
-    def __init__(self, message: str, exchange: dict[str, Any]) -> None:
+    def __init__(self, message: str, exchange: dict[str, Any], *, timed_out: bool = False,
+                 preflight_context: dict[str, Any] | None = None) -> None:
         super().__init__(message)
         self.exchange = exchange
+        self.timed_out = timed_out
+        self.preflight_context = preflight_context or {}
 
 
 def sha256_file(path: str | Path) -> str:
@@ -55,6 +60,19 @@ def sha256_file(path: str | Path) -> str:
 
 def _canonical(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _protocol_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate native JSON field: " + key)
+        result[key] = value
+    return result
+
+
+def _protocol_constant(value: str) -> None:
+    raise ValueError("non-finite native JSON value: " + value)
 
 
 def _load_env(path: Path) -> dict[str, str]:
@@ -309,6 +327,8 @@ class ResidentLlamaAdapter:
                 "resident_processes": 1, "logical_agents_independent_of_process_count": True,
                 "scheduling": "shared_sequential" if self.slots == 1 else "shared_parallel_slots",
                 "threads": self.threads, "slots": self.slots,
+                "timeout_seconds": self.timeout_seconds,
+                "startup_timeout_seconds": self.startup_timeout_seconds,
                 "batch_size": self.batch_size, "ubatch_size": self.ubatch_size,
                 "checkpoint_min_step": self.checkpoint_min_step,
                 "context_checkpoints": self.context_checkpoints,
@@ -381,22 +401,56 @@ class ResidentLlamaAdapter:
             headers={"Content-Type": "application/json"}, method=method,
         )
         started = time.perf_counter()
+        status = None
+        transport_error = None
         try:
-            with urllib.request.urlopen(request, timeout=timeout or self.timeout_seconds) as response:
-                raw = response.read().decode("utf-8")
-                status = response.status
-        except urllib.error.HTTPError as exc:
-            raw = exc.read().decode("utf-8", errors="replace")
-            status = exc.code
+            try:
+                with urllib.request.urlopen(request, timeout=timeout or self.timeout_seconds) as response:
+                    status = response.status
+                    wire = response.read()
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                wire = exc.read()
+        except (OSError, http.client.HTTPException) as error:
+            transport_error = error
+            wire = error.partial if isinstance(error, http.client.IncompleteRead) else b""
+        # Keep every byte before decoding. Replacement characters alone cannot
+        # preserve an invalid UTF-8 server error or prove exactly what arrived.
+        decoding_error = None
+        try:
+            raw = wire.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raw = wire.decode("utf-8", errors="replace")
+            decoding_error = str(error)
         result: dict[str, Any] = {
+            "schema": "society-native-http-exchange-v2",
             "path": path, "method": method, "request_body": body,
             "status": status, "raw_response_body": raw,
+            "request_body_sha256": hashlib.sha256(body.encode()).hexdigest() if body is not None else None,
+            "request_body_bytes": len(body.encode()) if body is not None else 0,
+            "raw_response_body_base64": base64.b64encode(wire).decode("ascii"),
+            "raw_response_body_sha256": hashlib.sha256(wire).hexdigest(),
+            "raw_response_body_bytes": len(wire), "utf8_decoding_error": decoding_error,
+            "response_body_complete": transport_error is None,
             "elapsed_seconds": time.perf_counter() - started,
         }
-        try:
-            result["response"] = json.loads(raw)
-        except ValueError:
+        if transport_error is not None:
             result["response"] = None
+            result["transport_error"] = {"type": type(transport_error).__name__, "message": str(transport_error)}
+            timed_out = isinstance(transport_error, (TimeoutError, socket.timeout)) or isinstance(
+                getattr(transport_error, "reason", None), (TimeoutError, socket.timeout))
+            raise ProtocolError("native HTTP transport failed: " + str(transport_error), result, timed_out=timed_out) from transport_error
+        try:
+            if decoding_error is not None:
+                raise ValueError("native response is not valid UTF-8")
+            result["response"] = json.loads(raw, object_pairs_hook=_protocol_object,
+                                          parse_constant=_protocol_constant)
+            # JSON's numeric exponent syntax can overflow a Python float; a
+            # Unicode escape can likewise decode to an unpaired surrogate.
+            _canonical(result["response"]).encode("utf-8")
+        except (ValueError, RecursionError, UnicodeEncodeError) as error:
+            result["response"] = None
+            result["json_decoding_error"] = str(error)
         return result
 
     @staticmethod
@@ -415,19 +469,29 @@ class ResidentLlamaAdapter:
 
     def _prepare_uncached(self, messages: list[dict[str, str]]) -> dict[str, Any]:
         self._check_messages(messages)
-        template = self._http("/apply-template", {"messages": messages, "add_generation_prompt": True})
+        context = {"attempted_messages": json.loads(_canonical(messages))}
+        try:
+            template = self._http("/apply-template", {"messages": messages, "add_generation_prompt": True})
+        except ProtocolError as error:
+            error.preflight_context = context
+            raise
         if template["status"] != 200 or not isinstance(template.get("response"), dict):
-            raise ProtocolError("native template request failed", template)
+            raise ProtocolError("native template request failed", template, preflight_context=context)
         prompt = template["response"].get("prompt")
         if not isinstance(prompt, str):
-            raise ProtocolError("native template returned no prompt", template)
-        tokenize = self._http("/tokenize", {"content": prompt, "add_special": True, "parse_special": True})
+            raise ProtocolError("native template returned no prompt", template, preflight_context=context)
+        context.update({"rendered_prompt": prompt, "template_exchange": template})
+        try:
+            tokenize = self._http("/tokenize", {"content": prompt, "add_special": True, "parse_special": True})
+        except ProtocolError as error:
+            error.preflight_context = context
+            raise
         data = tokenize.get("response")
         if tokenize["status"] != 200 or not isinstance(data, dict) or not isinstance(data.get("tokens"), list):
-            raise ProtocolError("native tokenizer request failed", tokenize)
+            raise ProtocolError("native tokenizer request failed", tokenize, preflight_context=context)
         ids = data["tokens"]
         if any(type(token) is not int for token in ids):
-            raise ProtocolError("native tokenizer returned non-integer token IDs", tokenize)
+            raise ProtocolError("native tokenizer returned non-integer token IDs", tokenize, preflight_context=context)
         return {"rendered_prompt": prompt, "prompt_token_ids": ids,
                 "prompt_tokens": len(ids), "template_exchange": template, "tokenize_exchange": tokenize}
 
@@ -452,6 +516,8 @@ class ResidentLlamaAdapter:
         return result
 
     def count_tokens(self, messages: list[dict[str, str]]) -> int:
+        self._check_messages(messages)
+        messages = json.loads(_canonical(messages))
         if not self._started:
             raise InferenceError("resident not started")
         with self._lock:
@@ -463,6 +529,11 @@ class ResidentLlamaAdapter:
         json_schema_override: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Generate one raw response; never synthesize a wait/action on failure."""
+        self._check_messages(messages)
+        # Freeze caller-owned message containers before queueing, just as the
+        # per-call schema is frozen below. A queued actor cannot inherit a later
+        # mutation of another actor's prompt or change its archival request.
+        messages = json.loads(_canonical(messages))
         if type(seed) is not int or not 0 <= seed <= 0xFFFFFFFF:
             raise ValueError("seed must be an explicit unsigned 32-bit integer")
         if type(max_tokens) is not int or not 1 <= max_tokens <= 512:
@@ -493,11 +564,13 @@ class ResidentLlamaAdapter:
                 "runtime": {key: self._metadata.get("runtime", {}).get(key) for key in
                             ("tag", "commit", "archive_sha256", "executable_sha256", "version")},
                 "request": {"messages": messages, "seed": seed, "max_tokens": max_tokens,
+                            "messages_sha256": hashlib.sha256(_canonical(messages).encode()).hexdigest(),
                             "temperature": temperature, "top_p": top_p,
                             "cache_prompt": self.cache_prompt, "grammar_constrained": effective_schema is not None,
                             "grammar_override_applied": schema_override_applied,
                             "effective_json_schema": effective_schema,
                             "effective_json_schema_sha256": schema_sha},
+                "messages_sha256": hashlib.sha256(_canonical(messages).encode()).hexdigest(),
                 "raw_text": "", "finish_reason": "error", "error": None,
                 "generation_requested": False, "model_output_received": False, "model_generated": False,
                 "prompt_tokens": None, "completion_tokens": 0,
@@ -534,15 +607,21 @@ class ResidentLlamaAdapter:
                 response = exchange.get("response")
                 record["raw_response"] = response
                 record["generation_seconds"] = exchange["elapsed_seconds"]
-                if exchange["status"] != 200 or not isinstance(response, dict):
+                if exchange["status"] != 200:
                     raise InferenceError("native generation HTTP " + str(exchange["status"]))
+                if not isinstance(response, dict):
+                    raise ProtocolError("native generation response is not a decoded JSON object", exchange)
                 content = response.get("content")
                 if not isinstance(content, str):
                     raise InferenceError("native response lacks text content")
                 record["raw_text"] = content
                 record["model_output_received"] = True
                 record["model_generated"] = True
-                record["completion_tokens"] = int(response.get("tokens_predicted", 0))
+                predicted = response.get("tokens_predicted")
+                if type(predicted) is not int or predicted < 0:
+                    record["finish_reason"] = "protocol_error"
+                    raise ProtocolError("native tokens_predicted must be a nonnegative integer", exchange)
+                record["completion_tokens"] = predicted
                 record["tokens_evaluated"] = response.get("tokens_evaluated")
                 record["tokens_cached"] = response.get("tokens_cached")
                 record["timings"] = response.get("timings")
@@ -566,11 +645,12 @@ class ResidentLlamaAdapter:
             except (OSError, ValueError, InferenceError, TimeoutError) as exc:
                 record["error"] = {"type": type(exc).__name__, "message": str(exc)[:4000]}
                 if isinstance(exc, ProtocolError):
+                    record.update(exc.preflight_context)
                     record["failed_exchange"] = exc.exchange
                 self._failures += 1
                 # A timed-out CPU computation must not continue unseen while
                 # later records pretend this resident is free for more work.
-                if isinstance(exc, (TimeoutError, socket.timeout)):
+                if isinstance(exc, (TimeoutError, socket.timeout)) or getattr(exc, "timed_out", False):
                     record["finish_reason"] = "timeout"
                     self.close()
             finally:

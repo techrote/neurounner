@@ -11,7 +11,7 @@ import math
 import re
 from typing import Any, Iterable
 
-SCHEMA = "society-metrics-v3"
+SCHEMA = "society-metrics-v4"
 SOURCE_KINDS = ("model", "scripted_control")
 
 
@@ -93,7 +93,44 @@ def _source_metrics(events: list[dict]) -> dict:
         "rejection_reasons": dict(sorted(rejected.items())),
         "proposed_action_counts": dict(sorted(Counter(str(_action(e).get("action", "unparsed")) for e in events).items())),
         "accepted_action_counts": dict(sorted(Counter(str(_action(e).get("action", "unparsed")) for e in events if _accepted(e)).items())),
+        "argument_fields": _argument_fields(events),
     }
+
+
+def _argument_fields(events: list[dict]) -> dict:
+    """Count omitted fields independently of JSON parsing and world outcomes.
+
+    A correctly named field may still contain an invalid type/value. This audit
+    deliberately does not call field presence a full schema or semantic pass.
+    """
+    from .schema import ACTION_JSON_SCHEMA
+    schemas = {branch["properties"]["action"]["const"]: branch
+               for branch in ACTION_JSON_SCHEMA["oneOf"]}
+    known = complete = extra_free = unknown = unparsed = 0
+    omitted, unexpected = Counter(), Counter()
+    for event in events:
+        action = _action(event)
+        if not action:
+            unparsed += 1
+            continue
+        schema = schemas.get(action.get("action")) if isinstance(action.get("action"), str) else None
+        if schema is None:
+            unknown += 1
+            continue
+        known += 1
+        missing = set(schema["required"]) - set(action)
+        extras = set(action) - set(schema["properties"])
+        complete += not missing
+        extra_free += not extras
+        omitted.update(missing)
+        unexpected.update(extras)
+    return {"known_action_proposals": known, "unknown_action_proposals": unknown,
+            "unparsed_attempts": unparsed,
+            "required_fields_present": ratio(complete, known),
+            "no_unexpected_fields": ratio(extra_free, known),
+            "missing_field_counts": dict(sorted(omitted.items())),
+            "unexpected_field_counts": dict(sorted(unexpected.items())),
+            "note": "Field-presence denominators contain parsed proposals with a known action only. Types, values, grounding and physical validity remain separate world checks."}
 
 
 def _generation_metrics(events: list[dict]) -> dict:
@@ -315,7 +352,7 @@ def _memory_metrics(events: list[dict]) -> dict:
 
 
 def _information(events: list[dict], final_state: dict) -> dict:
-    delivered, exposed = defaultdict(set), defaultdict(set)
+    delivered, exposed, output_exposed = defaultdict(set), defaultdict(set), defaultdict(set)
     messages = final_state.get("messages", final_state.get("communications", []))
     claim_messages = [m for m in messages if isinstance(m, dict) and isinstance(m.get("claim"), dict)] if isinstance(messages, list) else []
     for message in claim_messages:
@@ -330,12 +367,150 @@ def _information(events: list[dict], final_state: dict) -> dict:
         for record in evidence:
             if isinstance(record, dict) and isinstance(record.get("claim"), dict):
                 exposed[_canonical(record["claim"])].add(str(event.get("actor_id")))
+                if (event.get("generation") or {}).get("model_output_received") is True:
+                    output_exposed[_canonical(record["claim"])].add(str(event.get("actor_id")))
     return {
         "claim_message_count": len(claim_messages),
+        "claim_messages_with_actual_recipients": sum(bool(m.get("recipients")) for m in claim_messages),
+        "claim_messages_with_pending_recipients": sum(bool(m.get("pending_recipients")) for m in claim_messages),
+        "pending_claim_recipient_slots": sum(len(m.get("pending_recipients") or []) for m in claim_messages),
         "distinct_delivered_recipients_by_claim": {k: sorted(v) for k, v in sorted(delivered.items())},
         "distinct_model_prompt_recipients_by_claim": {k: sorted(v) for k, v in sorted(exposed.items())},
-        "note": "World delivery and inclusion in an actual model request are distinct. Neither proves understanding. Scenario-fixture rumours remain authored stimuli.",
+        "distinct_native_output_conditioned_recipients_by_claim": {k: sorted(v) for k, v in sorted(output_exposed.items())},
+        "note": "Queued recipients are not delivery. World delivery, archived request exposure and exposure on an explicitly received native output are distinct. None proves understanding or use. Scenario-fixture rumours remain authored stimuli.",
     }
+
+
+def _resource_stocks(state: dict) -> dict:
+    """Observer-only material accounting; these totals never enter cognition."""
+    locations = state.get("locations")
+    agents = state.get("agents")
+    projects = state.get("projects")
+    complete = all(isinstance(x, (dict, list)) for x in (locations, agents, projects))
+    buckets = {"at_locations": Counter(), "owned_inventory": Counter(), "committed_projects": Counter()}
+    invalid = 0
+    for label, collection, field in (("at_locations", locations, "resources"),
+                                     ("owned_inventory", agents, "inventory"),
+                                     ("committed_projects", projects, "contributed")):
+        for item in _items(collection):
+            values = item.get(field)
+            if not isinstance(values, dict):
+                invalid += 1
+                continue
+            for resource, amount in values.items():
+                if _numeric(amount) and amount >= 0:
+                    buckets[label][str(resource)] += amount
+                else:
+                    invalid += 1
+    measured = complete and invalid == 0
+    resources = sorted(set(("food", "water", "wood", "stone")).union(*(b.keys() for b in buckets.values())))
+    return {"complete_snapshot": measured, "invalid_stock_fields": invalid,
+            "by_resource": {resource: {**{label: values[resource] for label, values in buckets.items()},
+                                        "total": sum(values[resource] for values in buckets.values()) if measured else None}
+                            for resource in resources}}
+
+
+def _resources(events: list[dict], initial_state: dict, final_state: dict) -> dict:
+    initial, final = _resource_stocks(initial_state), _resource_stocks(final_state)
+    flows = {name: Counter() for name in ("gathered", "consumed", "given", "built", "regrown", "disruption_delta", "project_material_lost")}
+    source_flows = {kind: {name: Counter() for name in ("gathered", "consumed", "given", "built")}
+                    for kind in SOURCE_KINDS}
+    consumed_events = measured_need = measured_capacity = zero_reduction = 0
+    need_reduction = potential_reduction = excess_reduction_capacity = 0
+    missing_effects = 0
+    for event in events:
+        effects = (event.get("validation") or {}).get("effects", event.get("effects"))
+        if not isinstance(effects, list):
+            missing_effects += 1
+            continue
+        for effect in effects:
+            if not isinstance(effect, dict):
+                continue
+            kind, resource, amount = effect.get("type"), effect.get("resource"), effect.get("amount")
+            label = {"gather": "gathered", "consume": "consumed", "give": "given",
+                     "build": "built", "regrowth": "regrown"}.get(kind)
+            if label and isinstance(resource, str) and _numeric(amount):
+                flows[label][resource] += amount
+                if event.get("source_kind") in source_flows and label in source_flows[event["source_kind"]]:
+                    source_flows[event["source_kind"]][label][resource] += amount
+            if kind == "disruption" and isinstance(resource, str) and _numeric(effect.get("resource_delta")):
+                flows["disruption_delta"][resource] += effect["resource_delta"]
+            if kind == "project_damage":
+                for material, removed in (effect.get("materials_removed") or {}).items():
+                    if _numeric(removed):
+                        flows["project_material_lost"][material] += removed
+            if kind == "consume":
+                consumed_events += 1
+                reduction = effect.get("need_reduction")
+                if _numeric(reduction) and reduction >= 0:
+                    measured_need += 1
+                    need_reduction += reduction
+                    zero_reduction += reduction == 0
+                    restore = ((event.get("observation") or {}).get("limits") or {}).get(str(resource) + "_restore")
+                    if _numeric(restore) and restore > 0 and _numeric(amount) and amount >= 0:
+                        measured_capacity += 1
+                        potential_reduction += amount * restore
+                        excess_reduction_capacity += max(0, amount * restore - reduction)
+    resources = sorted(set(initial["by_resource"]) | set(final["by_resource"]))
+    balance = {}
+    for resource in resources:
+        start = initial["by_resource"].get(resource, {}).get("total")
+        end = final["by_resource"].get(resource, {}).get("total")
+        delta = -flows["consumed"][resource] + flows["regrown"][resource] + flows["disruption_delta"][resource] - flows["project_material_lost"][resource]
+        covered = start is not None and end is not None and not missing_effects
+        balance[resource] = {"initial": start, "final": end,
+                             "recorded_external_delta": delta if not missing_effects else None,
+                             "accounting_residual": end - start - delta if covered else None}
+    return {"initial_stocks": initial, "final_stocks": final,
+            "recorded_flow_units": {key: dict(sorted(value.items())) for key, value in flows.items()},
+            "recorded_actor_flow_units_by_source": {source: {key: dict(sorted(value.items())) for key, value in group.items()}
+                                                     for source, group in source_flows.items()},
+            "events_without_effect_records": missing_effects, "balance": balance,
+            "consumption": {"events": consumed_events,
+                            "need_reduction_coverage": ratio(measured_need, consumed_events),
+                            "measured_need_reduction": need_reduction if measured_need else None,
+                            "zero_need_reduction_rate": ratio(zero_reduction, measured_need),
+                            "public_restore_capacity_coverage": ratio(measured_capacity, consumed_events),
+                            "measured_potential_need_reduction": potential_reduction if measured_capacity else None,
+                            "unused_need_reduction_capacity": excess_reduction_capacity if measured_capacity else None},
+            "note": "Observer-only stocks include incapacitated residents' retained inventory and invested project material. Gather, give and build move material rather than create it. Consumption, regrowth and recorded losses explain total changes; a residual is a diagnostic, not automatic proof of conservation. Unused restoration capacity is measured from public limits; it is not a normative reward or revised objective."}
+
+
+def _failure_followups(events: list[dict]) -> dict:
+    previous, failures = {}, {}
+    followups = accepted = repeat_denominator = repeated = 0
+    live_followups = live_accepted = 0
+    proof = []
+    for event in events:
+        if event.get("source_kind") not in SOURCE_KINDS:
+            continue
+        key = (event.get("source_kind"), str(event.get("actor_id")))
+        prior = previous.get(key)
+        if prior is not None and not _accepted(prior):
+            followups += 1
+            accepted += _accepted(event)
+            first, second = _action(prior), _action(event)
+            same = _canonical(first) == _canonical(second) if first and second else None
+            repeat_denominator += same is not None
+            repeated += same is True and not _accepted(event)
+            health = ((event.get("observation") or {}).get("agent") or {}).get("needs", {}).get("health")
+            alive = health > 0 if _numeric(health) else None
+            live_followups += alive is True
+            live_accepted += alive is True and _accepted(event)
+            proof.append({"actor_id": event.get("actor_id"), "source_kind": event.get("source_kind"),
+                          "rejected_event_index": prior.get("event_index"), "next_event_index": event.get("event_index"),
+                          "next_accepted": _accepted(event), "same_proposal": same,
+                          "next_actor_alive": alive})
+        previous[key] = event
+        if not _accepted(event):
+            failures[key] = event
+        else:
+            failures.pop(key, None)
+    return {"observed_next_turns": followups, "accepted_next_turn_rate": ratio(accepted, followups),
+            "live_next_turn_acceptance": ratio(live_accepted, live_followups),
+            "same_proposal_rejected_again_rate": ratio(repeated, repeat_denominator),
+            "terminal_rejections_without_next_turn": len(failures), "proof": proof,
+            "note": "A next accepted action is an observable one-turn recovery proxy. It does not establish that the model repaired a plan or understood feedback. Final rejections without a later actor turn are censored. Parsed proposal repetition excludes pairs with an unparsed attempt."}
 
 
 def compute_metrics(events: Iterable[dict], initial_state: dict, final_state: dict,
@@ -410,6 +585,8 @@ def compute_metrics(events: Iterable[dict], initial_state: dict, final_state: di
         "beliefs": _belief_summary(final_state),
         "false_belief_round_burden": ratio(false_rounds, assessed_rounds),
         "memory": _memory_metrics(rows),
+        "resources": _resources(rows, initial_state, final_state),
+        "failure_followups": _failure_followups(actor_rows),
         "differentiation": {"between_resident_action_js_nats": _js_divergence(action_distributions),
                             "matched_context_consistency": None,
                             "note": "Differences include location, needs and assigned objectives; they do not establish learned personality."},

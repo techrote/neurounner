@@ -12,8 +12,9 @@ import re
 from typing import Any
 
 from .parsing import parse_action
-from .records import digest, verify_chain, write_json
+from .records import digest, verify_chain, verify_journal_chain, write_json
 from .runner import generation_error_text, verify_affordance_record, verify_resident_record
+from .custody import verify_prompt_record, verify_native_record
 from .world import World
 
 
@@ -116,7 +117,7 @@ def _base_world(metadata: dict) -> World:
         raise RecoveryError('cannot reconstruct the declared initial world') from exc
 
 
-def _journal_report(journal: list[dict], applied: dict[str, dict]) -> dict:
+def _journal_report(journal: list[dict], applied: dict[str, dict], *, chained: bool = False) -> dict:
     started, responses = {}, {}
     for entry in journal:
         record, location = entry['value'], entry['location']
@@ -140,6 +141,8 @@ def _journal_report(journal: list[dict], applied: dict[str, dict]) -> dict:
     for request_id, event in applied.items():
         for mapping, field in ((started, 'request'), (responses, 'generation')):
             if request_id not in mapping:
+                if chained:
+                    raise RecoveryError(f'new applied event lacks its {field} journal: {request_id}')
                 continue
             record = mapping[request_id]['record']
             if record[field] != event[field]:
@@ -147,6 +150,9 @@ def _journal_report(journal: list[dict], applied: dict[str, dict]) -> dict:
             if (record.get('actor_id') != event.get('actor_id') or record.get('round') != event.get('tick')
                     or record.get('source_kind') != event.get('source_kind')):
                 raise RecoveryError(f'applied event journal identity mismatch: {request_id}')
+            ref = 'request_record_sha256' if field == 'request' else 'response_record_sha256'
+            if chained and event.get(ref) != record.get('record_sha256'):
+                raise RecoveryError(f'applied event journal hash binding mismatch: {request_id}')
     for request_id in started.keys() & responses.keys():
         request, response = started[request_id]['record'], responses[request_id]['record']
         if any(request.get(key) != response.get(key) for key in ('actor_id', 'round', 'source_kind')):
@@ -194,8 +200,11 @@ def recover_run_checkpoint(run_dir: str | Path, out_checkpoint: str | Path | Non
     envelopes, event_tails, event_paths = _prefix(root, 'events', sources)
     journal, journal_tails, journal_paths = _prefix(root, 'requests', sources)
     records = [entry['value'] for entry in envelopes]
+    new_custody = metadata.get('custody', {}).get('schema') == 'society-custody-v2'
     try:
         chain = verify_chain(records, run_id=metadata['run_id'], header_sha256=digest(metadata))
+        journal_chain = (verify_journal_chain([entry['value'] for entry in journal],
+                          run_id=metadata['run_id'], header_sha256=digest(metadata)) if new_custody else None)
     except (KeyError, TypeError, ValueError) as exc:
         raise RecoveryError(f'event prefix hash verification failed: {exc}') from exc
     world = _base_world(metadata)
@@ -231,6 +240,8 @@ def recover_run_checkpoint(run_dir: str | Path, out_checkpoint: str | Path | Non
                     raise RecoveryError(f'observation mismatch at event {index}')
                 verify_affordance_record(event, metadata)
                 verify_resident_record(event, metadata)
+                verify_prompt_record(event, metadata, world.memory_for(event['actor_id']))
+                verify_native_record(event, metadata)
                 raw = event['generation'].get('raw_text', '')
                 parsed = parse_action(raw)
                 if event['generation'].get('error'):
@@ -253,7 +264,9 @@ def recover_run_checkpoint(run_dir: str | Path, out_checkpoint: str | Path | Non
             if isinstance(exc, RecoveryError):
                 raise
             raise RecoveryError(f'invalid transition record at event {index}: {exc}') from exc
-    journal_summary = _journal_report(journal, applied)
+    journal_summary = _journal_report(journal, applied, chained=new_custody)
+    journal_summary['hash_chained'] = new_custody
+    journal_summary['chain'] = journal_chain
     # Refuse a mixed view if an active worker appended or replaced any source
     # while recovery was reading it. This function never writes to those paths.
     if event_paths != [p.name for p in _stream_paths(root, 'events')] or journal_paths != [p.name for p in _stream_paths(root, 'requests')]:

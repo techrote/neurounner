@@ -87,6 +87,28 @@ class MemoryGateTests(unittest.TestCase):
 
 
 class CampaignTests(unittest.TestCase):
+    def test_prompt_styles_keep_cognitive_pairs_and_add_exact_prompt_contrast(self):
+        def row(name, configuration, prompt):
+            return {"run_id": name, "profile": configuration,
+                    "declared": {"model": "lfm", "scenario": "commons", "seed": 7, "population": 4, "rounds": 16},
+                    "actual": {"source_kind": "model", "configuration": configuration, "action_interface": "direct_v1"},
+                    "actual_cognition_settings": {"prompt_style": prompt, "max_prompt_tokens": 3072},
+                    "actual_generation_settings": {"max_tokens": 128},
+                    "metrics": {"by_source": {"model": {"accepted_action_rate": {"value": .5}}}},
+                    "achieved_complete_rounds": 1, "round_timeline": [{"round": 0, "accepted": 2, "model_attempts": 4}],
+                    "memory_gate": {"retrieval_enabled": False, "passes": None}, "final_outcome": {},
+                    "verification": {"verified": True}, "archive_custody_verified": True,
+                    "declaration_disagreements": {}, "interface_audit": {"receipt_checks_passed": True}}
+        rows = [row("ground-min", "minimal", "grounded_v3"), row("ground-sit", "situated", "grounded_v3"),
+                row("old-min", "minimal", "compact_v2"), row("old-sit", "situated", "compact_v2")]
+        pairs = matched_comparisons(rows)
+        self.assertEqual(sum(p["comparison_kind"] == "cognitive_configuration" for p in pairs), 2)
+        self.assertEqual(sum(p["comparison_kind"] == "prompt_interface" for p in pairs), 2)
+        # A changed token budget is a second treatment, not a pure prompt pair.
+        rows[-1]["actual_generation_settings"]["max_tokens"] = 96
+        pairs = matched_comparisons(rows)
+        self.assertEqual(sum(p["comparison_kind"] == "prompt_interface" for p in pairs), 1)
+
     def test_interface_pair_checks_actual_prompts_before_trajectory_divergence(self):
         request = {"messages": [{"role": "user", "content": "same initial observed world"}],
                    "seed": 10, "temperature": .7, "top_p": .95, "max_tokens": 96}

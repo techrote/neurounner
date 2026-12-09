@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -62,7 +63,25 @@ def write_json(path: str | Path, value: Any, *, exclusive: bool = False) -> None
 
 
 def read_json(path: str | Path) -> Any:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return strict_json_loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _unique_pairs(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError(f"duplicate JSON field: {key}")
+        value[key] = item
+    return value
+
+
+def _reject_constant(value):
+    raise ValueError(f"non-finite JSON value: {value}")
+
+
+def strict_json_loads(text: str) -> Any:
+    """Reject ambiguous encodings before hashes or scientific custody checks."""
+    return json.loads(text, object_pairs_hook=_unique_pairs, parse_constant=_reject_constant)
 
 
 class ShardedWriter:
@@ -138,9 +157,63 @@ class EventWriter(ShardedWriter):
         return record
 
 
+class JournalWriter(ShardedWriter):
+    """Hash-bind requests before inference and responses before world execution.
+
+    This is a separately versioned chain: legacy request shards remain unchanged.
+    Applied event records additionally bind the two corresponding journal hashes.
+    """
+
+    def __init__(self, directory: str | Path, run_id: str, header_sha256: str):
+        super().__init__(directory, "requests")
+        self.run_id = run_id
+        self.header_sha256 = header_sha256
+        self.count = 0
+        self.last_hash = ZERO_HASH
+
+    def append(self, record: dict) -> dict:
+        record = dict(record)
+        for key in ("record_sha256", "previous_record_sha256", "run_id",
+                    "journal_index", "run_header_sha256"):
+            if key in record:
+                raise ValueError(f"journal caller supplied reserved field {key}")
+        record.update(run_id=self.run_id, journal_index=self.count + 1,
+                      run_header_sha256=self.header_sha256,
+                      previous_record_sha256=self.last_hash)
+        record["record_sha256"] = digest(record)
+        super().append(record)
+        self.count += 1
+        self.last_hash = record["record_sha256"]
+        return record
+
+
+def verify_journal_chain(records: Iterable[dict], *, run_id: str,
+                         header_sha256: str) -> dict:
+    previous = ZERO_HASH
+    count = 0
+    for count, record in enumerate(records, 1):
+        if record.get("run_id") != run_id or record.get("journal_index") != count:
+            raise ValueError(f"journal identity mismatch at record {count}")
+        if record.get("run_header_sha256") != header_sha256:
+            raise ValueError(f"journal header binding mismatch at record {count}")
+        if record.get("previous_record_sha256") != previous:
+            raise ValueError(f"broken journal chain at record {count}")
+        payload = dict(record)
+        claimed = payload.pop("record_sha256", None)
+        if digest(payload) != claimed:
+            raise ValueError(f"journal hash mismatch at record {count}")
+        previous = claimed
+    return {"records": count, "last_record_sha256": previous, "verified": True}
+
+
 def iter_records(directory: str | Path, prefix: str = "events") -> Iterable[dict]:
     directory = Path(directory)
     paths = sorted(directory.glob(f"{prefix}-*.jsonl"))
+    pattern = re.compile(rf"{re.escape(prefix)}-([0-9]{{5,}})\.jsonl\Z")
+    if any(not pattern.fullmatch(path.name) for path in paths):
+        raise ValueError(f"invalid {prefix} shard filename")
+    if paths and [int(pattern.fullmatch(path.name).group(1)) for path in paths] != list(range(1, len(paths) + 1)):
+        raise ValueError(f"non-contiguous {prefix} shard sequence")
     legacy = directory / f"{prefix}.jsonl"
     if legacy.exists():
         if paths:
@@ -153,7 +226,7 @@ def iter_records(directory: str | Path, prefix: str = "events") -> Iterable[dict
                     raise ValueError(f"incomplete record at {path.name}:{line_number}")
                 if not line.strip():
                     raise ValueError(f"empty record at {path.name}:{line_number}")
-                record = json.loads(line)
+                record = strict_json_loads(line)
                 if not isinstance(record, dict):
                     raise ValueError("record must be a JSON object")
                 yield record
@@ -186,13 +259,14 @@ def source_identity(root: str | Path) -> dict:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root,
                                          text=True, stderr=subprocess.DEVNULL).strip()
         status = subprocess.check_output(["git", "status", "--porcelain", "--",
-                                          "society", "experiments/society-001", "config"],
+                                          "society", "experiments/society-001", "experiments/society-002", "config"],
                                          cwd=root, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
         commit, status = None, "git metadata unavailable"
     paths = sorted((root / "society").rglob("*.py"))
     paths += [root / "config/pins.env", root / "config/candidates.json"]
     paths += sorted((root / "experiments/society-001").glob("*.json"))
+    paths += sorted((root / "experiments/society-002").glob("*.json"))
     hashes = {p.relative_to(root).as_posix(): file_digest(p) for p in paths if p.is_file()}
     return {"git_commit": commit, "working_tree_status": status,
             "files": hashes, "source_sha256": digest(hashes)}

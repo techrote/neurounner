@@ -5,6 +5,7 @@ import argparse
 import contextlib
 import json
 import sys
+import time
 from pathlib import Path
 
 from .records import file_digest, read_json
@@ -106,6 +107,7 @@ def command_run(args):
 def command_campaign(args):
     from .runner import run_experiment, verify_run
     from .scenarios import get_scenario
+    from .campaign import claim_budget, continuation_contract, nonexecution_receipt
     plan = read_json(args.plan)
     if plan.get("schema") != "society-campaign-plan-v1" or not isinstance(plan.get("runs"), list):
         raise ValueError("campaign requires an explicit frozen runs list")
@@ -130,6 +132,13 @@ def command_campaign(args):
     adapter = None
     adapter_key = None
     completed = []
+    not_executed = []
+    plan_hash = file_digest(args.plan)
+    primary_plan_hash = plan.get("parent_plan_sha256", plan_hash)
+    budget_seconds = plan.get("resource_budget", {}).get("total_campaign_wall_seconds")
+    budget_path = Path(args.budget_file) if getattr(args, "budget_file", None) else out / "campaign-budget.json"
+    if budget_path.exists() and budget_seconds is None:
+        budget_seconds = read_json(budget_path)["wall_budget_seconds"]
     try:
         for spec in runs:
             if spec["run_id"] not in selected:
@@ -149,8 +158,29 @@ def command_campaign(args):
                 raise FileExistsError(f"run exists; never replace raw evidence: {destination}")
             runtime = {**plan.get("runtime", {}), **spec.get("runtime", {})}
             model = spec.get("model")
+            controls = {**plan.get("generation", {}), **spec.get("generation", {})}
+            cognition = {**plan.get("cognition", {}), **spec.get("cognition", {})}
+            continuation = None
+            if spec.get("continue_from_run_id"):
+                continuation = continuation_contract(out / spec["continue_from_run_id"], spec, plan,
+                    runtime=runtime, cognition=cognition, generation=controls)
+                if not continuation["active"]:
+                    receipt = nonexecution_receipt(out, spec=spec, plan_sha256=plan_hash,
+                        reason="not_started_terminal_population", parent_run=continuation["parent_run"])
+                    not_executed.append(receipt)
+                    emit(receipt)
+                    continue
+            budget = None
+            if model and budget_seconds is not None and budget_path.exists():
+                budget = claim_budget(budget_path, budget_seconds, plan_sha256=primary_plan_hash)
+                if time.time() >= budget["deadline_epoch_seconds"]:
+                    receipt = nonexecution_receipt(out, spec=spec, plan_sha256=plan_hash,
+                        reason="not_started_global_wall_budget", parent_run=(continuation or {}).get("parent_run"))
+                    not_executed.append(receipt)
+                    emit(receipt)
+                    continue
             key = (model, json.dumps(runtime, sort_keys=True)) if model else None
-            if key != adapter_key:
+            if key != adapter_key or continuation is not None:
                 if adapter is not None:
                     adapter.close()
                     adapter = None
@@ -159,10 +189,20 @@ def command_campaign(args):
                     adapter = _adapter(args, model=model,
                                        log_dir=out / "runtime-logs" / spec["run_id"], settings=runtime)
                     adapter.start()
-            controls = {**plan.get("generation", {}), **spec.get("generation", {})}
-            cognition = {**plan.get("cognition", {}), **spec.get("cognition", {})}
+            if model and budget_seconds is not None:
+                budget = claim_budget(budget_path, budget_seconds, plan_sha256=primary_plan_hash)
+            if continuation is not None:
+                from .records import source_identity
+                if (continuation["parent_run"]["source"]["source_sha256"] != source_identity(Path(__file__).resolve().parents[1])["source_sha256"]
+                        or adapter.metadata.get("model") != continuation["pinned_model"]
+                        or adapter.metadata.get("runtime") != continuation["pinned_runtime"]):
+                    raise ValueError("continuation source/model/runtime differs from its parent")
+            wall_budget = spec.get("wall_budget_seconds")
+            if budget is not None:
+                remaining = max(0.0, budget["deadline_epoch_seconds"] - time.time())
+                wall_budget = min(wall_budget, remaining) if wall_budget is not None else remaining
             result = run_experiment(
-                destination, run_id=spec["run_id"], scenario=get_scenario(spec["scenario"]),
+                destination, run_id=spec["run_id"], scenario=(continuation["scenario"] if continuation else get_scenario(spec["scenario"])),
                 seed=spec["seed"], population=spec.get("population", 4),
                 rounds=spec.get("rounds", 12), configuration=spec.get("configuration", "situated"),
                 adapter=adapter, control_policy=spec.get("control"),
@@ -170,7 +210,10 @@ def command_campaign(args):
                 memory_disabled=spec.get("memory_disabled", False),
                 phase=spec.get("phase", plan.get("phase", "exploratory")),
                 plan_id=plan["plan_id"], plan_sha256=file_digest(args.plan),
-                progress=emit, wall_budget_seconds=spec.get("wall_budget_seconds"),
+                progress=emit, wall_budget_seconds=wall_budget,
+                execution_budget=budget,
+                initial_checkpoint=(continuation or {}).get("initial_checkpoint"),
+                parent_run=(continuation or {}).get("parent_run"),
                 stop_when_all_incapacitated=spec.get("stop_when_all_incapacitated", False),
                 checkpoint_cadence=spec.get("checkpoint_cadence", plan.get("checkpoint_cadence", "round")),
                 action_interface=spec.get("action_interface", plan.get("action_interface", "direct_v1")),
@@ -182,7 +225,7 @@ def command_campaign(args):
     finally:
         if adapter is not None:
             adapter.close()
-    emit({"campaign": plan["plan_id"], "completed_runs": completed})
+    emit({"campaign": plan["plan_id"], "completed_runs": completed, "nonexecuted_slots": not_executed})
 
 
 def parser():
@@ -194,8 +237,9 @@ def parser():
     mode = run.add_mutually_exclusive_group(required=True)
     mode.add_argument("--model", choices=("lfm", "sprocket", "mixed"))
     run.add_argument("--routes", help="JSON object mapping every actor ID to pinned lfm or sprocket; --model mixed only")
-    mode.add_argument("--control", choices=("wait", "random", "cooperative", "selfish", "menu_random", "menu_first"))
-    run.add_argument("--scenario", default="commons", choices=("commons", "crossroads", "storm"))
+    mode.add_argument("--control", choices=("wait", "random", "cooperative", "selfish", "menu_random", "menu_first",
+                                           "relay_witness", "relay_witness_v0", "relay_no_repair"))
+    run.add_argument("--scenario", default="commons", choices=("commons", "crossroads", "storm", "relay_v1"))
     run.add_argument("--seed", type=int, default=104729)
     run.add_argument("--population", type=int, default=4)
     run.add_argument("--rounds", type=int, default=12)
@@ -208,7 +252,7 @@ def parser():
     run.add_argument("--max-memories", type=int, default=6)
     run.add_argument("--max-prompt-tokens", type=int, help="default is the smaller of 3072 and context minus generation reserve")
     run.add_argument("--max-memory-chars", type=int, default=500)
-    run.add_argument("--prompt-style", choices=("explicit_v1", "compact_v2"), default="explicit_v1")
+    run.add_argument("--prompt-style", choices=("explicit_v1", "compact_v2", "grounded_v3"), default="explicit_v1")
     run.add_argument("--memory-projection", choices=("full_v1", "compact_v1"), default="full_v1")
     run.add_argument("--action-interface", choices=("direct_v1", "physical_affordances_v1", "physical_advice_v1"), default="direct_v1")
     run.add_argument("--phase", default="exploratory")
@@ -227,6 +271,7 @@ def parser():
     campaign.add_argument("--group", help="execute only this predeclared plan group")
     campaign.add_argument("--dry-run", action="store_true")
     campaign.add_argument("--skip-verified-complete", action="store_true")
+    campaign.add_argument("--budget-file", help="shared preregistered wall-clock origin for independent lanes and continuations")
     campaign.set_defaults(func=command_campaign)
     for cmd in (run, campaign):
         cmd.add_argument("--cache-dir", default=str(Path.cwd() / ".cache/neurounner"))

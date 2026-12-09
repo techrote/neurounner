@@ -281,10 +281,10 @@ class RecoveryTests(unittest.TestCase):
             fixture.close()
             from society import recovery
             original = recovery._journal_report
-            def change_source(journal, applied):
+            def change_source(journal, applied, **kwargs):
                 with (root / 'events-00001.jsonl').open('ab') as stream:
                     stream.write(b'new bytes')
-                return original(journal, applied)
+                return original(journal, applied, **kwargs)
             with patch.object(recovery, '_journal_report', side_effect=change_source):
                 with self.assertRaisesRegex(RecoveryError, 'source file changed'):
                     recover_run_checkpoint(root)

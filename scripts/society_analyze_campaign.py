@@ -209,7 +209,8 @@ def profile(row):
     policy = row.get("control_policy", row.get("control"))
     value = "scripted_control:" + policy if policy else cognitive_profile(row)
     interface = row.get("action_interface", "direct_v1")
-    return str(value) + " / " + interface if interface != "direct_v1" else value
+    value = str(value) + " / " + interface if interface != "direct_v1" else value
+    return str(value) + " / " + row["prompt_style"] if row.get("prompt_style") else value
 
 
 def declaration_checks(metadata, declared, plan, plan_file_sha256):
@@ -249,6 +250,7 @@ def declaration_checks(metadata, declared, plan, plan_file_sha256):
                 drift[section + "." + key] = {"declared": value, "actual": observed.get(observed_key)}
     if expected_source == "scripted_control" and metadata.get("model") is not None:
         drift["control_model_identity"] = {"declared": None, "actual": metadata.get("model")}
+    actual["prompt_style"] = (metadata.get("cognition") or {}).get("prompt_style")
     return actual, drift
 
 
@@ -376,6 +378,7 @@ def _pair_result(left, right, matched_on, comparison_kind, interpretation):
 def matched_comparisons(runs):
     groups = defaultdict(lambda: defaultdict(list))
     interface_groups = defaultdict(lambda: defaultdict(list))
+    prompt_groups = defaultdict(lambda: defaultdict(list))
     for row in runs:
         d, actual = row["declared"], row.get("actual", {})
         if actual.get("source_kind", "model") != "model":
@@ -383,26 +386,47 @@ def matched_comparisons(runs):
         key = (d.get("model"), d.get("scenario"), d.get("seed"), d.get("population"), d.get("rounds"))
         interface = actual.get("action_interface", d.get("action_interface", "direct_v1"))
         cognitive = cognitive_profile(actual) if "configuration" in actual else row["profile"]
-        groups[(key, interface)][cognitive].append(row)
-        interface_groups[(key, cognitive)][interface].append(row)
+        cognition = dict(row.get("actual_cognition_settings") or {})
+        prompt_style = cognition.pop("prompt_style", actual.get("prompt_style"))
+        model = row.get("native_model_and_runtime") or {}
+        # A prompt comparator can change only prompt_style. Cognitive and menu
+        # contrasts retain their own prompt style, native settings and source.
+        # Worker PID/load timing are intentionally not matching requirements.
+        support = {"cognition_except_prompt_style": cognition,
+                   "generation": row.get("actual_generation_settings"),
+                   "runtime": {k: model.get(k) for k in ("threads", "slots", "context_tokens_per_slot", "cache_prompt", "json_schema", "batch_size", "ubatch_size", "timeout_seconds")},
+                   "source_sha256": (row.get("source_identity") or {}).get("source_sha256")}
+        support_hash = digest(support)
+        groups[(key, interface, prompt_style, support_hash)][cognitive].append(row)
+        interface_groups[(key, cognitive, prompt_style, support_hash)][interface].append(row)
+        prompt_groups[(key, cognitive, interface, support_hash)][prompt_style].append(row)
     pairs = (("minimal", "episodic"), ("episodic", "situated"), ("minimal", "situated"),
              ("situated", "situated_memory_disabled"), ("situated", "situated_identity_neutral"))
     result = []
     def matching(key):
         return {"model": key[0], "scenario": key[1], "seed": key[2], "population": key[3], "planned_rounds": key[4]}
-    for (key, interface), group in sorted(groups.items(), key=lambda item: str(item[0])):
+    for (key, interface, prompt_style, support_hash), group in sorted(groups.items(), key=lambda item: str(item[0])):
         for left_name, right_name in pairs:
             if len(group.get(left_name, [])) != 1 or len(group.get(right_name, [])) != 1:
                 continue
             result.append(_pair_result(group[left_name][0], group[right_name][0],
-                {**matching(key), "action_interface": interface}, "cognitive_configuration",
+                {**matching(key), "action_interface": interface, "prompt_style": prompt_style,
+                 "shared_settings_source_sha256": support_hash}, "cognitive_configuration",
                 "Descriptive paired run contrast. Composite profiles differ in multiple supports; ablation removes its declared support. No turn-level independence, p-value or causal adaptation estimate."))
-    for (key, cognitive), group in sorted(interface_groups.items(), key=lambda item: str(item[0])):
+    for (key, cognitive, prompt_style, support_hash), group in sorted(interface_groups.items(), key=lambda item: str(item[0])):
         left_name, right_name = "physical_advice_v1", "physical_affordances_v1"
         if len(group.get(left_name, [])) == 1 and len(group.get(right_name, [])) == 1:
             result.append(_pair_result(group[left_name][0], group[right_name][0],
-                {**matching(key), "cognitive_profile": cognitive}, "offered_prompt_with_static_vs_dynamic_grammar",
+                {**matching(key), "cognitive_profile": cognitive, "prompt_style": prompt_style,
+                 "shared_settings_source_sha256": support_hash}, "offered_prompt_with_static_vs_dynamic_grammar",
                 "Both arms use the complete offered-menu prompt construction; the dynamic arm additionally masks physical output choices. Subsequent observations and menus may diverge with their trajectories. Validity supplied by the mask is authored support; endpoint selection quality remains separate."))
+    for (key, cognitive, interface, support_hash), group in sorted(prompt_groups.items(), key=lambda item: str(item[0])):
+        left_name, right_name = "compact_v2", "grounded_v3"
+        if len(group.get(left_name, [])) == 1 and len(group.get(right_name, [])) == 1:
+            result.append(_pair_result(group[left_name][0], group[right_name][0],
+                {**matching(key), "cognitive_profile": cognitive, "action_interface": interface,
+                 "shared_settings_source_sha256": support_hash}, "prompt_interface",
+                "Same declared cognitive profile, model family, scenario/seed, native settings and executed source; prompt_style changes from compact_v2 to grounded_v3. Both prompts expose only the resident's local evidence. Later world states can diverge. This is a small public development contrast, not an independent confirmation or learned grounding claim."))
     return result
 
 
@@ -479,7 +503,7 @@ def analyze(plan_path, roots, verify=True, committed_archives=False, committed_r
     if committed_archives:
         analysis_sources.append(ROOT / "scripts/society_verify_committed_dataset.py")
     return {
-        "schema": "society-campaign-analysis-v3", "phase": "exploratory derived analysis", "disposition": "Draft / HOLD",
+        "schema": "society-campaign-analysis-v4", "phase": "exploratory derived analysis", "disposition": "Draft / HOLD",
         "plan_id": plan.get("plan_id"), "plan_file_sha256": file_digest(plan_path), "plan_canonical_sha256": digest(plan),
         "analysis_source_sha256": {p.relative_to(ROOT).as_posix(): file_digest(p) for p in analysis_sources if p.is_file()},
         "model_calls_during_analysis": 0, "independent_unit": "run, never resident, turn, or token",
@@ -517,7 +541,7 @@ def markdown_report(result):
         return "unmeasured" if not x or x.get("value") is None else str(x["numerator"]) + "/" + str(x["denominator"])
     def cell(value):
         return str(value).replace("|", "\\|").replace("\n", " ")
-    lines = ["# SOCIETY-001 campaign analysis", "",
+    lines = ["# Society campaign analysis", "",
              "**Experimental / Draft / HOLD.** Descriptive independent-run comparisons; no turn-level significance test.", "",
              f"Analyzed {result['analyzed_runs']} of {result['planned_runs']} declared runs. "
              f"Recorded {result['recorded_model_turns']} logical model turns and "
