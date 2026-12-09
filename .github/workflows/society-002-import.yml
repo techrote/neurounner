@@ -1,0 +1,65 @@
+name: SOCIETY-002 exact raw evidence import
+
+on:
+  push:
+    branches: ['transfer/society-002-*']
+    paths: ['transfer/society-002/**', 'scripts/society_import_bundle.py', '.github/workflows/society-002-import.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: contains(github.event.head_commit.message, '[society-002-import]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+          sparse-checkout: |
+            society
+            config
+            scripts
+            experiments/society-001
+            experiments/society-002
+            transfer/society-002
+      - name: Verify and recover the complete lossless source package
+        run: python scripts/society_import_bundle.py --manifest transfer/society-002/manifest.json --receipt "$RUNNER_TEMP/society-002-import-receipt.json"
+      - name: Commit and independently read back every archived byte
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path('transfer/society-002/manifest.json').read_text())
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          branch = 'evidence/society-002-archive-' + os.environ['GITHUB_RUN_ID']
+          subprocess.run(['git', 'switch', '-c', branch], check=True)
+          paths = ['datasets/' + name for name in manifest['dataset_ids']]
+          subprocess.run(['git', 'add', '--sparse', '-f', '--', *paths], check=True)
+          changed_paths = subprocess.check_output(['git', 'diff', '--cached', '--name-only', '-z']).decode().split('\0')
+          if any(path and not any(path.startswith(dataset + '/') for dataset in paths) for path in changed_paths):
+              raise RuntimeError('import staged an undeclared path')
+          changed = subprocess.run(['git', 'diff', '--cached', '--quiet', '--', *paths]).returncode
+          if changed not in (0, 1):
+              raise RuntimeError('could not inspect staged evidence changes')
+          if changed:
+              subprocess.run(['git', 'commit', '-m', 'Archive exact SOCIETY-002 source-bound raw histories and negative results'], check=True)
+          else:
+              print('Declared evidence already exists with identical bytes; no replacement commit needed.')
+          for dataset in paths:
+              subprocess.run(['python', 'scripts/society_verify_committed_dataset.py', '--ref', 'HEAD', '--dataset', dataset], check=True)
+          subprocess.run(['git', 'push', 'origin', 'HEAD:refs/heads/' + branch], check=True)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: society-002-import-receipt-${{ github.run_id }}
+          path: ${{ runner.temp }}/society-002-import-receipt.json
+          retention-days: 7
